@@ -179,7 +179,7 @@ createSendOTP:
 }'
   auth_SendOTP_toReactivatedUIN_Neg:
     endPoint: "/idauthentication/v1/otp/$partnerKeyURL$"
-    description: Verify that sending an OTP fails when the UIN has been reactivated
+    description: Verify that sending an OTP succeeds when the UIN has been reactivated
     uniqueIdentifier: TC_IDA_SendOTP_08
     role: resident
     checkErrorsOnlyInResponse: true
