@@ -58,7 +58,6 @@ UpdateIdentityForUinLocal:
         "registrationId": "$RID$",
         "status": "DEACTIVATED",
         "IDSchemaVersion": "0.4",
-        "email": "$ID:AddIdentity_ValidParameters_toDeactivate_ReactivateUIN_smoke_Pos_EMAIL$",
         "dateOfBirth": "1970/07/08",
         "UIN": "$ID:LocalMock_identityStub_UIN$"
     }'
