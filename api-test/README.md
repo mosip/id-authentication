@@ -199,27 +199,16 @@ runs the rig, see [OTP in local runs](#otp-in-local-runs)) and Git.
      container through `MOSIP_CONFIG_PATH` in `docker-compose/.env` (copy
      `.env.example` to `.env`), with the Spring Boot 4 settings that README
      lists (`preferred-json-mapper=jackson2`);
-   - the `kernel-auth-adapter` dependency added to
+   - the `kernel-auth-adapter` dependency added as the **last** dependency in
      `authentication-service/pom.xml` (section 5.1 there: the adapter is not
-     bundled in the jar);
+     bundled in the jar, and it must load after the project's BouncyCastle);
    - `bootstrap.properties` of `authentication-service` pointing at the local
      config server (`http://localhost:51000/config`) and the local hosts, with
      `spring.cloud.loadbalancer.enabled=false` (section 5.2 there).
 3. **Local IDA settings on top of `local-dev-setup/README.md`.** That guide
    already covers the allowed domain `localhost`, the first / middle / last name
    mapping, `preferred-json-mapper=jackson2`, removing `ANT_PATH_MATCHER` and the
-   PKCS12 keystore; follow it for those. In addition:
-
-   *Needed by any local IDA, not yet in `local-dev-setup/README.md`* (skip a
-   row once that guide covers it):
-
-   | Where | Setting | Why |
-   |---|---|---|
-   | `mosip-config/id-authentication-default.properties` | `mosip.ida.oidc4ida.ignore.standard.claims.list=picture,individual_id,gender,residenceStatus` | IDA does not start without it (no default; kyc-auth / kyc-exchange v2, #1818) |
-   | `mosip-config/id-authentication-default.properties` | `mosip.kernel.keymanager.jwtEncrypt.validate.json=false` | kyc-exchange fails without it: IDA passes a signed JWS, not JSON, to `jwtEncrypt` |
-   | `authentication-service/pom.xml` | `bcprov-jdk18on` declared before the `kernel-auth-adapter` dependency from step 2 (see 3b) | otherwise the unsigned BouncyCastle copy inside the adapter jar loads first and every eKYC response returns `kycStatus:false` |
-
-   *Needed only for the rig*:
+   PKCS12 keystore; follow it for those. In addition, the rig needs:
 
    | Where | Setting | Why |
    |---|---|---|
@@ -241,24 +230,6 @@ runs the rig, see [OTP in local runs](#otp-in-local-runs)) and Git.
    ```
    eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImxvY2FsIn0.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwODIvYXV0aC9yZWFsbXMvbW9zaXAiLCJzdWIiOiJsb2NhbC10ZXN0cmlnIiwiYXpwIjoibW9zaXAtdGVzdHJpZy1jbGllbnQiLCJwcmVmZXJyZWRfdXNlcm5hbWUiOiJsb2NhbC10ZXN0cmlnIiwiZXhwIjoyMjM0NTY3ODkwLCJpYXQiOjE3MDAwMDAwMDAsInJlYWxtX2FjY2VzcyI6eyJyb2xlcyI6WyJQQVJUTkVSX0FETUlOIiwiR0xPQkFMX0FETUlOIiwiQVVUSF9QQVJUTkVSIiwiUE1TX0FETUlOIiwiUE9MSUNZTUFOQUdFUiIsIklEX0FVVEhFTlRJQ0FUSU9OIiwiUkVHSVNUUkFUSU9OX0FETUlOIiwiUkVHSVNUUkFUSU9OX1NVUEVSVklTT1IiLCJSRUdJU1RSQVRJT05fT0ZGSUNFUiIsIlJFR0lTVFJBVElPTl9QUk9DRVNTT1IiLCJQUkVfUkVHSVNUUkFUSU9OX0FETUlOIiwiWk9OQUxfQURNSU4iLCJJTkRJVklEVUFMIiwiUkVTSURFTlQiLCJJRF9SRVBPU0lUT1JZIiwiQ1JFREVOVElBTF9SRVFVRVNUIiwiSE9UTElTVF9BRE1JTiIsImRlZmF1bHQtcm9sZXMtbW9zaXAiXX19.bG9jYWwtZGV2LXNpZ25hdHVyZS1ub3QtdmVyaWZpZWQ
    ```
-
-   **3b. BouncyCastle order.** In `authentication-service/pom.xml`, declare
-   `bcprov-jdk18on` directly before the `kernel-auth-adapter` dependency you
-   added in step 2:
-   ```xml
-   <dependency>
-       <groupId>org.bouncycastle</groupId>
-       <artifactId>bcprov-jdk18on</artifactId>
-       <version>1.85</version>
-   </dependency>
-   <dependency>
-       <groupId>io.mosip.kernel</groupId>
-       <artifactId>kernel-auth-adapter</artifactId>
-       <version>${kernel-auth-adapter.version}</version>
-   </dependency>
-   ```
-   Use the version `bcpkix-jdk18on` resolves to (1.85 with kernel 1.4.1; check
-   with `mvn dependency:tree -Dincludes=org.bouncycastle`).
 
    These are local-only edits; do not commit them to the env config branches.
 4. **Start the stack on a fresh database** (from
@@ -406,7 +377,7 @@ folder as the working directory.
 | Windows: `git clone` reports `Filename too long` | clone into a short path, or run `git config --system core.longpaths true` and clone again |
 | `Could not find or load main class ...MosipTestRunner` | run with `mvn exec:java` from `api-test/` as in [Run](#run), not with plain `java` |
 | every biometric test fails with `JCE cannot authenticate the provider BC` | the rig was started from the `jar-with-dependencies`; run it with `mvn exec:java` instead |
-| eKYC tests return `kycStatus:false` although the auth passed | the IDA side has the same BouncyCastle problem: see 3b |
+| eKYC tests return `kycStatus:false` although the auth passed | the IDA side has the same BouncyCastle problem: `kernel-auth-adapter` must be the last dependency in `authentication-service/pom.xml` (`local-dev-setup/README.md` section 5.1) |
 | OTP tests fail with `IDA-OTA-001` | set `otp.request.flooding.max-count=300` (step 3) and restart the service |
 | OTP auth tests fail with an OTP mismatch, and the log says `no generated OTP found in the mock OTP manager log` or `could not read the mock OTP manager log` | `docker` must be on the PATH of the shell that runs the rig, and the WireMock container must be named `master_data_mock_service` (set `local.otpMockContainer` in `Ida-local.properties` if yours differs); see [OTP in local runs](#otp-in-local-runs) |
 | after a rig run, the `local-dev-setup` sample client (or a second rig run) fails with `IDA-MLC-019` (auth type locked) for a seeded UIN | the previous rig run left auth types locked on that UIN (see [Seeded data](#seeded-data)). Reset the database with `docker compose down -v` and `docker compose up -d` (from `authentication/local-dev-setup/docker-compose`), then restart `authentication-service`; or use another seeded UIN |
