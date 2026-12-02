@@ -208,13 +208,14 @@ runs the rig, see [OTP in local runs](#otp-in-local-runs)) and Git.
 3. **Local IDA settings on top of `local-dev-setup/README.md`.** That guide
    already covers the allowed domain `localhost`, the first / middle / last name
    mapping, `preferred-json-mapper=jackson2`, removing `ANT_PATH_MATCHER` and the
-   PKCS12 keystore; follow it for those. In addition, the rig needs:
+   PKCS12 keystore; follow it for those. Keep the other `mosip-config`
+   `develop` values as they are (for example `mosip.ida.idp.issuer.uri` and
+   `mosip.ida.idp.no.language.attribute.list`, which the kyc-exchange and v2
+   claim tests rely on). In addition, the rig needs:
 
    | Where | Setting | Why |
    |---|---|---|
    | `mosip-config/id-authentication-default.properties` | `otp.request.flooding.max-count=300` (default config: 100) | the rig sends many OTPs to one seeded UIN within a minute, so 100 per minute is exceeded (`IDA-OTA-001`); same value as dev1 |
-   | `mosip-config/id-authentication-default.properties` | `mosip.ida.idp.issuer.uri=mosip-ida` | the kyc-exchange tests check `iss`, which IDA adds only when this is set (default: empty) |
-   | `mosip-config/id-authentication-default.properties` | `mosip.ida.idp.no.language.attribute.list=phone,birthdate,email` | the v2 claim tests expect these claims without a language suffix (default: `phone`) |
    | `local-dev-setup/docker-compose/wiremock/mappings/master-data.json` | both token stubs return a JWT-shaped token carrying the MOSIP roles (see 3a) | IDA reads the roles from the token on flows the rig drives; `DUMMY.AUTH.TOKEN` has none |
 
    The OTP stub in `master-data.json` stays as it is (random OTP): the rig
