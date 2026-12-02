@@ -272,6 +272,22 @@ spring.http.converters.preferred-json-mapper=jackson2
 > **Keystore path:** Replace `<absolute-path-to>` with the absolute path to the `local-dev-setup` folder on your machine.  
 > Example: `/home/dev/id-authentication/authentication/local-dev-setup/mosip-ida-ks.p12`
 
+#### Handle types (optional)
+
+A handle is an individual ID of the form `<value>@<type>` instead of a UIN or VID. `mosip.ida.handle-types.regex` lists the accepted types. Its shipped value in `mosip-config` accepts only one type, an Indian phone number:
+
+```properties
+mosip.ida.handle-types.regex={ '@phone' : '^\\+91[1-9][0-9]{7,9}@phone$' }
+```
+
+How IDA applies it:
+
+- The handle is converted to lower case before it is validated, hashed and looked up.
+- The type is the text from the **last** `@` to the end, for example `@phone`. A handle of a type that is not in the property is rejected as invalid.
+- The handle must also match the regex of its type.
+
+To try other handle types, add an entry for each type to this property in your `mosip-config` clone and restart `authentication-service`. The local database does not seed handles, so the identity behind a handle must exist in the local `identity_cache`. Keep this change local, like the other edits in this section.
+
 ---
 
 #### 3.3 `id-authentication-external-default.properties`
@@ -890,7 +906,9 @@ Once the setup is complete, start the containers, then [run the service](#53-run
 | Follow the logs of a container | `docker compose logs -f <service>` (`database`, `config-server`, `mock-service` or `biosdk-service`) |
 | Stop `authentication-service` | `Ctrl+C` in its terminal, or the stop button of your IDE |
 | Stop the containers and keep the database data | `docker compose stop` |
-| Start stopped containers again | `docker compose start` |
+| Start stopped containers again | `docker compose start`, then `docker compose up -d --force-recreate biosdk-service` (see the note below) |
+
+> **BioSDK does not survive `docker compose start`.** After a `stop` and `start`, the `biosdk-service` container exits with code 1 and biometric authentication fails. Its start script unzips the mock SDK again into a folder that already exists and waits for an answer to an overwrite prompt that nobody can give. This is a limitation of the `mosipid/biosdk-server` image. Recreate the container to get a clean one: `docker compose up -d --force-recreate biosdk-service`. Only that container is recreated, and the database data is kept. Then check `curl http://localhost:8083/biosdk-service/` (see [Verify all services are running](#verify-all-services-are-running)). Without biometric authentication, you can skip this step.
 
 > **`docker compose down` discards your database changes.** It removes the containers, and the next `docker compose up -d` starts with a new database seeded from `init.sql`. Use `docker compose stop` for a routine shutdown.
 
@@ -948,6 +966,12 @@ This is caused by Spring Cloud LoadBalancer treating `localhost` as a service-re
 
 **Keystore file not found at startup**  
 Double-check the absolute path set in `mosip.kernel.keymanager.hsm.config-path`. Use forward slashes even on Windows.
+
+**`biosdk-service` shows `Exited (1)` after `docker compose stop` and `start`, or biometric auth fails afterwards**  
+`docker compose logs biosdk-service` ends with `replace biosdk-client/... ? [y]es, [n]o, [A]ll, [N]one, [r]ename:` followed by `EOF or read error`. The image unzips the mock SDK again on every start and cannot answer the prompt. Run `docker compose up -d --force-recreate biosdk-service`. The database data is kept. See [Daily use and stopping services](#daily-use-and-stopping-services).
+
+**An authentication request for an ID that is not seeded fails with `IDA-MLC-018`: `Salt for the given ID not available in database`**  
+This is expected in this local setup. IDA hashes each ID with a salt chosen by the ID's modulo, and `init.sql` seeds only 22 salts, not the full set of a deployed environment. An ID whose modulo has no seeded salt gets this message instead of the generic "UIN/VID not available in database". Use the identities in [Available Identities](#available-identities-uinvid). Do not add rows to `ida.uin_hash_salt` just to change the message, because the hash of a seeded identity depends on its salt.
 
 **BioSDK service fails to start**  
 The `biosdk-service` depends on `mock-service` being healthy. Check that the WireMock container started successfully (`docker compose logs mock-service`) before the BioSDK container attempts to download the SDK zip. WireMock's health check runs every 30 seconds, so `biosdk-service` can take up to about a minute to start after WireMock.
