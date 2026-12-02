@@ -190,11 +190,16 @@ public class MosipTestRunner {
 			LOGGER.error("Exception " + e.getMessage());
 		}
 		
-		IdAuthenticationUtil.dbCleanUp();
-		KeycloakUserManager.removeUser();
-		KeycloakUserManager.removeKeyCloakUser(PartnerRegistration.partnerId);
-		KeycloakUserManager.removeKeyCloakUser(PartnerRegistration.ekycPartnerId);
-		KeycloakUserManager.closeKeycloakInstance();
+		// Each clean-up step runs on its own, so a failing call (for example a Keycloak
+		// 500) does not skip the remaining steps or the System.exit below. Otherwise the
+		// HealthChecker thread keeps the JVM, and the pod, running after the report.
+		runCleanUpStep("DB clean-up", IdAuthenticationUtil::dbCleanUp);
+		runCleanUpStep("Keycloak test user removal", KeycloakUserManager::removeUser);
+		runCleanUpStep("Keycloak auth partner user removal",
+				() -> KeycloakUserManager.removeKeyCloakUser(PartnerRegistration.partnerId));
+		runCleanUpStep("Keycloak eKYC partner user removal",
+				() -> KeycloakUserManager.removeKeyCloakUser(PartnerRegistration.ekycPartnerId));
+		runCleanUpStep("Keycloak instance close", KeycloakUserManager::closeKeycloakInstance);
 
 		OTPListener.bTerminate = true;
 		
@@ -212,6 +217,18 @@ public class MosipTestRunner {
 
 	}
 	
+	/**
+	 * Runs one post-run clean-up step and logs, instead of throwing, any failure, so the
+	 * run always reaches System.exit.
+	 */
+	private static void runCleanUpStep(String step, Runnable action) {
+		try {
+			action.run();
+		} catch (Exception e) {
+			LOGGER.error("Clean-up step failed (" + step + "), continuing: " + e.getMessage());
+		}
+	}
+
 	private static void shutdown(Watchdog watchdog) {
 		OTPListener.bTerminate = true;
 		HealthChecker.bTerminate = true;
