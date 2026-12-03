@@ -1,6 +1,5 @@
 package io.mosip.testrig.apirig.auth.testscripts;
 
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,16 +68,18 @@ public class DemoAuth extends IdAuthenticationUtil implements ITest {
 		String ymlFile = context.getCurrentXmlTest().getLocalParameters().get("ymlFile");
 		idKeyName = context.getCurrentXmlTest().getLocalParameters().get("idKeyName");
 		logger.info("Started executing yml: " + ymlFile);
-		return getYmlTestData(ymlFile);
+		return IdAuthenticationUtil.filterLocalTestCases(getYmlTestData(ymlFile), context);
 	}
 	
 	@Test(dataProvider = "testcaselist")
 	public void test(TestCaseDTO testCaseDTO) throws AuthenticationTestException, AdminTestException, SecurityXSSException {		
 		testCaseName = testCaseDTO.getTestCaseName();
 		testCaseName = IdAuthenticationUtil.isTestCaseValidForExecution(testCaseDTO);
-		
+		testCaseDTO.setInput(IdAuthenticationUtil.applyLocalTestCaseOverrides(testCaseDTO.getInput(), testCaseName));
+
 		String partnerKeyUrl = PartnerRegistration.mispLicKey + "/" + PartnerRegistration.partnerId + "/" + PartnerRegistration.apiKey;
-		String partialPartnerKeyUrl = PartnerRegistration.mispLicKey + "/" + PartnerRegistration.partnerId;
+		String partialPartnerKeyUrl = IdAuthenticationUtil.resolvePartialPartnerKeyUrl(
+				PartnerRegistration.mispLicKey + "/" + PartnerRegistration.partnerId);
 		String ekycPartnerKeyURL = PartnerRegistration.mispLicKey + "/" + PartnerRegistration.ekycPartnerId + "/" + PartnerRegistration.kycApiKey;
 		
 		if(testCaseDTO.getEndPoint().contains("$partnerKeyURL$"))
@@ -131,8 +132,11 @@ public class DemoAuth extends IdAuthenticationUtil implements ITest {
 		}
 		JSONObject request = new JSONObject(testCaseDTO.getInput());
 		String identityRequest = null, identityRequestTemplate = null;
+		String localIndividualId = null;
 		if(request.has("identityRequest")) {
 			identityRequest = request.get("identityRequest").toString();
+			localIndividualId = request.has("individualId") ? request.optString("individualId", null) : null;
+			identityRequest = IdAuthenticationUtil.applyLocalSubstitutions(identityRequest, localIndividualId);
 			request.remove("identityRequest");
 		}
 		String invalidThumbprint = null;
@@ -156,12 +160,15 @@ public class DemoAuth extends IdAuthenticationUtil implements ITest {
 			identityRequest = identityRequest.replace("$PRIMARYLANG$", BaseTestCase.languageList.get(0));
 		
 		if (identityRequest.contains("name") & testCaseDTO.getTestCaseName().contains("titleFromAdmin")) {
-			identityRequest = AdminTestUtil.inputTitleHandler(identityRequest);
+			identityRequest = IdAuthConfigManager.isLocalRun()
+					? IdAuthenticationUtil.resolveLocalTitles(identityRequest)
+					: AdminTestUtil.inputTitleHandler(identityRequest);
 		}
 
 		if (identityRequest.contains("$NAMEPRIMARYLANG$")) {
 			String name = propsMap.getProperty("fullName");
 			identityRequest = identityRequest.replace("$NAMEPRIMARYLANG$", name + BaseTestCase.languageList.get(0));
+			identityRequest = IdAuthenticationUtil.applyLocalSubstitutions(identityRequest, localIndividualId);
 		}
 		
 		JSONObject identityReqJson = new JSONObject(identityRequest);
@@ -206,17 +213,18 @@ public class DemoAuth extends IdAuthenticationUtil implements ITest {
 		
 		authRequest = modifyRequest(authRequest, demoAuthTempMap, getResourcePath()+props.getProperty("idaMappingPath"));
 		
-		
 		authRequestTemp = new JSONObject(authRequest);
 		if (originalRequestTime != null) {
 		    authRequestTemp.put("requestTime", originalRequestTime);
 		}
 		authRequestTemp.remove("env");
 		authRequestTemp.put("env", "Staging");
+		if (IdAuthConfigManager.isLocalRun()) {
+			authRequestTemp.put("domainUri", IdAuthenticationUtil.localDomainUri());
+		}
 		authRequest = authRequestTemp.toString();
 		testCaseDTO.setInput(authRequest);
 		
-				
 		logger.info("Posting demo authentication request");
 		
 		response = postRequestWithCookieAuthHeaderAndSignature(ApplnURI + testCaseDTO.getEndPoint(), authRequest, COOKIENAME, testCaseDTO.getRole(), testCaseDTO.getTestCaseName());

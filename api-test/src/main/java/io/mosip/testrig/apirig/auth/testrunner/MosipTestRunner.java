@@ -23,6 +23,7 @@ import com.nimbusds.jose.jwk.RSAKey;
 
 import io.mosip.testrig.apirig.auth.utils.IdAuthConfigManager;
 import io.mosip.testrig.apirig.auth.utils.IdAuthenticationUtil;
+import io.mosip.testrig.apirig.auth.utils.LocalRunBootstrap;
 import io.mosip.testrig.apirig.dataprovider.BiometricDataProvider;
 import io.mosip.testrig.apirig.dbaccess.DBManager;
 import io.mosip.testrig.apirig.testrunner.BaseTestCase;
@@ -94,6 +95,27 @@ public class MosipTestRunner {
 			GlobalMethods.setModuleNameAndReCompilePattern(IdAuthConfigManager.getproperty("moduleNamePattern"));
 			setLogLevels();
 
+			if (IdAuthConfigManager.isLocalRun()) {
+				int exitCode = 0;
+				try {
+					LocalRunBootstrap.initialize();
+					String mdsPurpose = IdAuthConfigManager.getproperty("local.mds.purpose");
+					if (mdsPurpose == null || mdsPurpose.isBlank()) {
+						mdsPurpose = "Auth";
+					}
+					LOGGER.info("Local run - generating biometric test data with purpose: " + mdsPurpose);
+					BiometricDataProvider.generateBiometricTestData(mdsPurpose);
+					applyTestCaseScope();
+					startTestRunner();
+				} catch (Exception e) {
+					exitCode = 1;
+					LOGGER.error("Local run failed: " + e.getMessage(), e);
+				} finally {
+					shutdown(watchdog, exitCode);
+				}
+				return;
+			}
+
 			HealthChecker healthcheck = new HealthChecker();
 			healthcheck.setCurrentRunningModule(GlobalConstants.AUTH);
 			Thread trigger = new Thread(healthcheck);
@@ -155,13 +177,7 @@ public class MosipTestRunner {
 
 			BiometricDataProvider.generateBiometricTestData("Registration");
 			
-			String testCasesToExecuteString = IdAuthConfigManager.getproperty("testCasesToExecute");
-
-			DependencyResolver.loadDependencies(
-					getGlobalResourcePath() + "/" + "config/testCaseInterDependency.json");
-			if (!testCasesToExecuteString.isBlank()) {
-				IdAuthenticationUtil.testCasesInRunScope = DependencyResolver.getDependencies(testCasesToExecuteString);
-			}
+			applyTestCaseScope();
 
 			if (partnerKeyURL.isEmpty() || ekycPartnerKeyURL.isEmpty())
 				LOGGER.error("partnerKeyURL is null");
@@ -169,13 +185,25 @@ public class MosipTestRunner {
 				startTestRunner();
 		} catch (Exception e) {
 			LOGGER.error("Exception " + e.getMessage());
+			// A local run that fails during start-up, before its own handler above, exits
+			// with 1 and skips the env clean-up below. Env runs continue as before.
+			if (IdAuthConfigManager.isLocalRun()) {
+				LOGGER.error("Local run failed during start-up", e);
+				shutdown(watchdog, 1);
+				return;
+			}
 		}
-		
-		IdAuthenticationUtil.dbCleanUp();
-		KeycloakUserManager.removeUser();
-		KeycloakUserManager.removeKeyCloakUser(PartnerRegistration.partnerId);
-		KeycloakUserManager.removeKeyCloakUser(PartnerRegistration.ekycPartnerId);
-		KeycloakUserManager.closeKeycloakInstance();
+
+		// Each clean-up step runs on its own, so a failing call (for example a Keycloak
+		// 500) does not skip the remaining steps or the System.exit below. Otherwise the
+		// HealthChecker thread keeps the JVM, and the pod, running after the report.
+		runCleanUpStep("DB clean-up", IdAuthenticationUtil::dbCleanUp);
+		runCleanUpStep("Keycloak test user removal", KeycloakUserManager::removeUser);
+		runCleanUpStep("Keycloak auth partner user removal",
+				() -> KeycloakUserManager.removeKeyCloakUser(PartnerRegistration.partnerId));
+		runCleanUpStep("Keycloak eKYC partner user removal",
+				() -> KeycloakUserManager.removeKeyCloakUser(PartnerRegistration.ekycPartnerId));
+		runCleanUpStep("Keycloak instance close", KeycloakUserManager::closeKeycloakInstance);
 
 		OTPListener.bTerminate = true;
 		
@@ -193,6 +221,41 @@ public class MosipTestRunner {
 
 	}
 	
+	/**
+	 * Runs one post-run clean-up step and logs, instead of throwing, any failure, so the
+	 * run always reaches System.exit.
+	 */
+	private static void runCleanUpStep(String step, Runnable action) {
+		try {
+			action.run();
+		} catch (Exception e) {
+			LOGGER.error("Clean-up step failed (" + step + "), continuing: " + e.getMessage());
+		}
+	}
+
+	/**
+	 * Limits the run to testCasesToExecute (plus the testcases they depend on) when
+	 * the property is set. Used by both env and local runs.
+	 */
+	private static void applyTestCaseScope() throws Exception {
+		String testCasesToExecuteString = IdAuthConfigManager.getproperty("testCasesToExecute");
+
+		DependencyResolver.loadDependencies(
+				getGlobalResourcePath() + "/" + "config/testCaseInterDependency.json");
+		if (!testCasesToExecuteString.isBlank()) {
+			IdAuthenticationUtil.testCasesInRunScope = DependencyResolver.getDependencies(testCasesToExecuteString);
+		}
+	}
+
+	private static void shutdown(Watchdog watchdog, int exitCode) {
+		OTPListener.bTerminate = true;
+		HealthChecker.bTerminate = true;
+		if (watchdog != null) {
+			watchdog.stop();
+		}
+		System.exit(exitCode);
+	}
+
 	public static void suiteSetup(String runType) {
 		if (IdAuthConfigManager.IsDebugEnabled())
 			LOGGER.setLevel(Level.ALL);
@@ -210,12 +273,16 @@ public class MosipTestRunner {
 		IdAuthenticationUtil.dbCleanUp();
 
 		AuthTestsUtil.initiateAuthTest();
+
+		if (IdAuthConfigManager.isLocalFlagEnabled("local.skipOtpListener")) {
+			LOGGER.info("Local run - skipping the OTP WebSocket listener");
+			return;
+		}
+
 		BaseTestCase.otpListener = new OTPListener();
 		BaseTestCase.otpListener.run();
 	}
 	
-	
-
 	private static void setLogLevels() {
 		AdminTestUtil.setLogLevel();
 		OutputValidationUtil.setLogLevel();
@@ -258,6 +325,8 @@ public class MosipTestRunner {
 					BaseTestCase.setReportName(GlobalConstants.AUTH);
 					suitefiles.add(file.getAbsolutePath());
 					runner.setTestSuites(suitefiles);
+					// Drops the <test> blocks marked runMode=local on env runs and runMode=env on local runs
+					runner.addListener(new RunModeSuiteFilter());
 					System.getProperties().setProperty("testng.outpur.dir", "testng-report");
 					runner.setOutputDirectory("testng-report");
 					runner.run();

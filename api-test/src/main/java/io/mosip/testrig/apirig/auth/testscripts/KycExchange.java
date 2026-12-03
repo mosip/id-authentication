@@ -35,7 +35,6 @@ public class KycExchange extends IdAuthenticationUtil implements ITest {
 	public Response newResponse = null;
 	public boolean isInternal = false;
 
-
 	@BeforeClass
 	public static void setLogLevel() {
 		if (IdAuthConfigManager.IsDebugEnabled())
@@ -70,11 +69,13 @@ public class KycExchange extends IdAuthenticationUtil implements ITest {
 			throws AuthenticationTestException, AdminTestException, SecurityXSSException {
 		testCaseName = testCaseDTO.getTestCaseName();
 		testCaseName = IdAuthenticationUtil.isTestCaseValidForExecution(testCaseDTO);
+		testCaseDTO.setInput(IdAuthenticationUtil.applyLocalTestCaseOverrides(testCaseDTO.getInput(), testCaseName));
 
 		String partnerKeyUrl = PartnerRegistration.mispLicKey + "/" + PartnerRegistration.partnerId + "/"
 				+ PartnerRegistration.apiKey;
 
-		String partialPartnerKeyUrl = PartnerRegistration.mispLicKey + "/" + PartnerRegistration.partnerId;
+		String partialPartnerKeyUrl = IdAuthenticationUtil.resolvePartialPartnerKeyUrl(
+				PartnerRegistration.mispLicKey + "/" + PartnerRegistration.partnerId);
 
 		String ekycPartnerKeyURL = PartnerRegistration.mispLicKey + "/" + PartnerRegistration.ekycPartnerId + "/"
 				+ PartnerRegistration.kycApiKey;
