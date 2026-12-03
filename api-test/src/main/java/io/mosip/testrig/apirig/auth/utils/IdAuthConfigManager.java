@@ -40,6 +40,9 @@ public class IdAuthConfigManager extends ConfigManager{
 
 		// Add module specific properties as well.
 		init(moduleSpecificPropertiesMap);
+		// ConfigManager.init lets an environment variable override any key, so store the
+		// resolved run mode again: -DlocalRun wins over a localRun environment variable.
+		propertiesMap.put(LOCAL_RUN_KEY, localRun ? "yes" : "no");
 	}
 
 	private static void makeCertDirNameFilesystemSafe() {
