@@ -5,6 +5,7 @@
 - [Introduction and scope](#introduction-and-scope)
 - [Setup options](#setup-options)
 - [System requirements and prerequisites](#system-requirements-and-prerequisites)
+- [Repository and service access](#repository-and-service-access)
 - [Access, configuration, and secrets](#access-configuration-and-secrets)
 - [Get the source and prepare the environment](#get-the-source-and-prepare-the-environment)
 - [Start and verify the project](#start-and-verify-the-project)
@@ -12,6 +13,7 @@
 - [Daily use and stopping services](#daily-use-and-stopping-services)
 - [Data management and reset](#data-management-and-reset)
 - [Troubleshooting](#troubleshooting)
+- [Verification and limitations](#verification-and-limitations)
 - [Next steps](#next-steps)
 
 ---
@@ -75,13 +77,14 @@ flowchart LR
 
 The backing services always run in Docker Compose. The choices are:
 
-| Choice | Options |
-|--------|---------|
-| Shell | macOS / Linux shells, or [PowerShell on Windows](#running-the-commands-on-windows-powershell) |
-| How to run `authentication-service` | [Maven, JAR, IntelliJ IDEA or VS Code](#53-run-the-authentication-service) |
-| How to try the APIs (optional) | [IDA sample client](#6-ida-sample-client-cli) |
-| Biometric auth (optional) | [Mock MDS](#7-mock-mds-biometric-capture), used with the sample client |
-| API test suites (optional) | [API test rig](#8-run-the-api-test-rig-against-this-setup) |
+| Choice | Options | Supported environments |
+|--------|---------|------------------------|
+| Shell | macOS / Linux shells, or [PowerShell on Windows](#running-the-commands-on-windows-powershell) | Verified on macOS and on Windows 11. The Linux commands are given but not verified. See [Verification and limitations](#verification-and-limitations). |
+| Architecture | Apple Silicon (arm64) and x86-64 | Verified on Apple Silicon. On Apple Silicon the `config-server` image runs under emulation (see the Apple Silicon note under Prerequisites). The Windows argon2 library is the x86-64 DLL. The library folder for Intel Macs is in [5.3](#53-run-the-authentication-service). |
+| How to run `authentication-service` | [Maven, JAR, IntelliJ IDEA or VS Code](#53-run-the-authentication-service) | Maven and JAR: macOS / Linux shells and PowerShell. IntelliJ IDEA and VS Code: not verified. |
+| How to try the APIs (optional) | [IDA sample client](#6-ida-sample-client-cli) | Python 3.10 or later on the same operating systems |
+| Biometric auth (optional) | [Mock MDS](#7-mock-mds-biometric-capture), used with the sample client | `run.sh` (macOS / Linux), `run_auth.bat` (Windows) or an IDE |
+| API test suites (optional) | [API test rig](#8-run-the-api-test-rig-against-this-setup) | See the [API test rig README](../../api-test/README.md) |
 
 #### Running the commands on Windows (PowerShell)
 
@@ -106,16 +109,16 @@ The commands to run the service are given for PowerShell in [5.3](#53-run-the-au
 
 Install the following tools before proceeding:
 
-| Tool | Version |
-|------|---------|
-| Git | Latest |
-| Java | 21 |
-| Maven | 3.9.6 |
-| Docker + Docker Compose | Latest, and **running** before you start the Docker services (section 4) |
-| curl | Latest (used by `prepare-biosdk-mock-lib.sh`) |
-| zip | Latest (used by `prepare-biosdk-mock-lib.sh`; on Windows the `.bat` uses PowerShell instead) |
-| argon2 native library | Needed for password authentication (kyc-auth v2). macOS: `brew install argon2`. Debian/Ubuntu: `sudo apt-get install libargon2-1`. Windows: see [argon2 library on Windows](#argon2-library-on-windows). See [5.3](#53-run-the-authentication-service) for the `-Djna.library.path` option. |
-| Python | 3.10 or later, only for the sample client (section 6) |
+| Tool | Version | How to check |
+|------|---------|--------------|
+| Git | Latest | `git --version` |
+| Java | 21 | `java -version` |
+| Maven | 3.9.6 | `mvn -version` |
+| Docker + Docker Compose | Latest, and **running** before you start the Docker services (section 4) | `docker --version` and `docker compose version`. `docker info` fails with an error if Docker is not running. |
+| curl | Latest (used by `prepare-biosdk-mock-lib.sh`) | `curl --version` (PowerShell: `curl.exe --version`) |
+| zip | Latest (used by `prepare-biosdk-mock-lib.sh`; on Windows the `.bat` uses PowerShell instead) | `zip -v` (not needed on Windows) |
+| argon2 native library | Needed for password authentication (kyc-auth v2). macOS: `brew install argon2`. Debian/Ubuntu: `sudo apt-get install libargon2-1`. Windows: see [argon2 library on Windows](#argon2-library-on-windows). See [5.3](#53-run-the-authentication-service) for the `-Djna.library.path` option. | macOS: `brew list argon2`. Debian/Ubuntu: `dpkg -s libargon2-1`. Windows: the file `argon2-jvm\win32-x86-64\argon2.dll` exists. |
+| Python | 3.10 or later, only for the sample client (section 6) | `python3 --version` (PowerShell: `python --version`) |
 
 > **Apple Silicon note:** the `mosipid/config-server` image is amd64-only, so Docker runs it under emulation on Apple Silicon Macs. This works, but it starts a little slower.
 
@@ -139,6 +142,20 @@ The following ports must be free on your machine:
 | `8090` | `authentication-service` |
 | `4501` | Mock MDS (biometric auth only) |
 
+### Before you begin
+
+Check these before you start step 1:
+
+| What you need | Why | How to obtain or verify |
+|---------------|-----|-------------------------|
+| Docker running | The Docker services (section 4) need it | `docker info` prints server details without an error. Start Docker Desktop (or the Docker service) if it fails. |
+| At least 4 GB of memory for Docker | The four containers use about 2 GB | `docker info --format '{{.MemTotal}}'` prints the memory (in bytes) that is available to Docker. In Docker Desktop, change it under **Settings → Resources**. |
+| About 15 GB of free disk | Images, Maven repository, build output, BioSDK library | macOS / Linux: `df -h .`. Windows: check the free space of the drive in File Explorer. |
+| The ports in the table above free | The services cannot start if another process holds a port | macOS / Linux: `lsof -i :8090` (repeat for each port; no output means the port is free). PowerShell: `netstat -ano \| findstr :8090`. |
+| Internet access | Downloads from GitHub, Maven, Docker Hub (see [Network access](#network-access)) | `curl -sI https://repo1.maven.org/maven2/` returns `HTTP/... 200` (PowerShell: `curl.exe`) |
+| A workspace folder | All clones and every `cd` command in this guide are relative to it | Create an empty folder of your choice and open your terminal in it. |
+| An account or credentials | Not needed | See [Repository and service access](#repository-and-service-access). |
+
 ### argon2 library on Windows
 
 Windows has no argon2 package. Take the DLL from the `argon2-jvm` jar on Maven Central. Run these PowerShell commands from your workspace folder:
@@ -156,9 +173,23 @@ The setup downloads from the internet: the repositories from GitHub, Maven depen
 
 ---
 
+## Repository and service access
+
+You do not need an account, token or credential to follow this guide.
+
+| What | Access |
+|------|--------|
+| Source code | `id-authentication`, `mosip-config` and `mosip-mock-services` are public GitHub repositories, cloned over HTTPS in [step 1](#1-clone-the-repositories) and [7.1](#71-check-out-the-code). |
+| Dependencies | Maven downloads them from Maven Central and the public snapshot repositories that the project's `pom.xml` configures. |
+| Docker images | `mosipid/config-server`, `mosipid/biosdk-server`, `wiremock/wiremock` and `postgres` come from Docker Hub. |
+| MOSIP services (token service, master data, OTP, notification, WebSub) | Not used. WireMock replaces them and returns a dummy token. |
+| Database, keystore and partner data | Local test values that are shipped with this guide. See the next section. |
+
+---
+
 ## Access, configuration, and secrets
 
-The repositories are cloned over HTTPS in [step 1](#1-clone-the-repositories). Configuration is changed in these places:
+Configuration is changed in these places:
 
 | What | Where | Step |
 |------|-------|------|
@@ -527,7 +558,7 @@ The response contains `"status":"UP"`. If the log shows `Application run failed`
 
 #### 5.5 Internal APIs are not supported locally
 
-The internal APIs need a token issued by a full Keycloak setup, which this local setup does not provide (WireMock only returns a dummy token for the service's own outgoing calls). This applies to `/internal/auth`, `/internal/verifyidentity`, `/internal/otp`, `/internal/authTransactions/...` and the key manager APIs under `/internal`. For example, a call without a token returns `IDA-MLC-006` (`Missing Input Parameter - Authorization - header`). Test these APIs in a deployed environment.
+The internal APIs need a token issued by a full Keycloak setup, which this local setup does not provide (WireMock only returns a dummy token for the service's own outgoing calls). This applies to `/internal/auth`, `/internal/verifyidentity`, `/internal/otp`, `/internal/authTransactions/...` and the key manager APIs under `/internal`. For example, a call without a token returns HTTP `401` with the error code `KER-ATH-401`. Test these APIs in a deployed environment.
 
 ### 6. IDA Sample Client (CLI)
 
@@ -948,33 +979,107 @@ docker compose up -d database
 
 ## Troubleshooting
 
-**`docker compose up` reports a container name conflict or `port is already allocated`**  
-The containers `my_config_server`, `master_data_mock_service` and `biosdk_service` have fixed names, and the stack uses ports `5455`, `51000`, `8082` and `8083`. Another MOSIP local stack on the same machine may hold them: stop it (`docker compose down` in its folder).  
-Earlier versions of this guide ran the stack under the project name `docker-compose`. To remove those old containers, first run `docker compose -p docker-compose ps -a` and confirm that the list shows only IDA containers (another repository can use the same default name), then run `docker compose -p docker-compose down`. The `ida-local` stack starts with a new database.
+Each entry gives the symptom, a possible cause, a solution and where to get further help. A symptom can have other causes. If none of these solutions works, see [Next steps](#next-steps) for where to ask. Remove secrets and personal data from logs before you share them.
 
-**Authentication fails with `IDA-MLC-019` (auth type locked)**  
-An [API test rig](#8-run-the-api-test-rig-against-this-setup) run leaves some auth types locked on a seeded UIN. [Reset the database](#reset-the-database) and restart `authentication-service`, or use another UIN.
+### `docker compose up` reports a container name conflict or `port is already allocated`
 
-**Windows: the build fails in `VciServiceImplTest` with `Unable to establish loopback connection`**  
-This was seen when building from Git Bash. Build from PowerShell or cmd. To continue from the failed module, run `mvn install "-Dgpg.skip=true" -rf :authentication-service` from `id-authentication/authentication`.
+- **Symptom:** `docker compose up -d` fails with a container name conflict or `port is already allocated`.
+- **Possible cause:** The containers `my_config_server`, `master_data_mock_service` and `biosdk_service` have fixed names, and the stack uses ports `5455`, `51000`, `8082` and `8083`. Another MOSIP local stack on the same machine may hold them. Earlier versions of this guide ran the stack under the project name `docker-compose`, so containers of that older stack may still exist.
+- **Solution:** Stop the other stack (`docker compose down` in its folder).
+  To remove the old containers, first run `docker compose -p docker-compose ps -a` and confirm that the list shows only IDA containers (another repository can use the same default name), then run `docker compose -p docker-compose down`. The `ida-local` stack starts with a new database.
+- **Further help:** [Hardware and ports](#hardware-and-ports), [Verify all services are running](#verify-all-services-are-running).
 
-**Config server returns 404 for properties**  
-Verify that `MOSIP_CONFIG_PATH` in `docker-compose/.env` is the absolute path of your `mosip-config` clone (then run `docker compose up -d` again) and that you have edited the right property files.
+### The service does not start because port 8090 is already in use
 
-**503 errors when calling downstream services**  
-This is caused by Spring Cloud LoadBalancer treating `localhost` as a service-registry name. The property `spring.cloud.loadbalancer.enabled=false` is already included in the `bootstrap.properties` steps above for the authentication service. If you still see this error, verify the property is present in the JAR's `bootstrap.properties` (rebuild with `mvn clean install -Dgpg.skip=true` if needed).
+- **Symptom:** `authentication-service` fails at startup with a message that port `8090` was already in use (Spring Boot: `Web server failed to start. Port 8090 was already in use.`).
+- **Possible cause:** Another process holds port `8090`. For example, the local ID Repository stack also uses `8090`, and it uses a container named `my_config_server`, which is also the name of the IDA config server container.
+- **Solution:** Find the process: `lsof -i :8090` (macOS / Linux) or `netstat -ano | findstr :8090` (PowerShell). Stop it. For the ID Repository stack, run `docker compose down` in its folder, then start the IDA containers and the service again. Do not run both stacks at the same time.
+- **Further help:** [Hardware and ports](#hardware-and-ports), and the [ID Repository local development setup guide](https://github.com/mosip/id-repository/blob/IDREPO-1583-consolidate-idrepo-services/id-repository/local-dev-setup/LOCAL-DEV-SETUP.md) (on the branch `IDREPO-1583-consolidate-idrepo-services` until it is merged).
 
-**Keystore file not found at startup**  
-Double-check the absolute path set in `mosip.kernel.keymanager.hsm.config-path`. Use forward slashes even on Windows.
+### Authentication fails with `IDA-MLC-019` (auth type locked)
 
-**`biosdk-service` shows `Exited (1)` after `docker compose stop` and `start`, or biometric auth fails afterwards**  
-`docker compose logs biosdk-service` ends with `replace biosdk-client/... ? [y]es, [n]o, [A]ll, [N]one, [r]ename:` followed by `EOF or read error`. The image unzips the mock SDK again on every start and cannot answer the prompt. Run `docker compose up -d --force-recreate biosdk-service`. The database data is kept. See [Daily use and stopping services](#daily-use-and-stopping-services).
+- **Symptom:** An authentication request fails with `IDA-MLC-019`.
+- **Possible cause:** An [API test rig](#8-run-the-api-test-rig-against-this-setup) run leaves some auth types locked on a seeded UIN.
+- **Solution:** [Reset the database](#reset-the-database) and restart `authentication-service`, or use another UIN.
+- **Further help:** [Data management and reset](#data-management-and-reset), [Available Identities](#available-identities-uinvid).
 
-**An authentication request for an ID that is not seeded fails with `IDA-MLC-018`: `Salt for the given ID not available in database`**  
-This is expected in this local setup. IDA hashes each ID with a salt chosen by the ID's modulo, and `init.sql` seeds only 22 salts, not the full set of a deployed environment. An ID whose modulo has no seeded salt gets this message instead of the generic "UIN/VID not available in database". Use the identities in [Available Identities](#available-identities-uinvid). Do not add rows to `ida.uin_hash_salt` just to change the message, because the hash of a seeded identity depends on its salt.
+### Windows: the build fails in `VciServiceImplTest` with `Unable to establish loopback connection`
 
-**BioSDK service fails to start**  
-The `biosdk-service` depends on `mock-service` being healthy. Check that the WireMock container started successfully (`docker compose logs mock-service`) before the BioSDK container attempts to download the SDK zip. WireMock's health check runs every 30 seconds, so `biosdk-service` can take up to about a minute to start after WireMock.
+- **Symptom:** On Windows, the build fails in `VciServiceImplTest` with `Unable to establish loopback connection`.
+- **Possible cause:** This was seen when building from Git Bash.
+- **Solution:** Build from PowerShell or cmd. To continue from the failed module, run `mvn install "-Dgpg.skip=true" -rf :authentication-service` from `id-authentication/authentication`.
+- **Further help:** [2. Build the Project](#2-build-the-project), [Running the commands on Windows (PowerShell)](#running-the-commands-on-windows-powershell).
+
+### Config server returns 404 for properties
+
+- **Symptom:** The Config Server returns `404` for properties.
+- **Possible cause:** `MOSIP_CONFIG_PATH` in `docker-compose/.env` is not the absolute path of your `mosip-config` clone, or the wrong property files were edited.
+- **Solution:** Verify that `MOSIP_CONFIG_PATH` is the absolute path of your `mosip-config` clone (then run `docker compose up -d` again) and that you have edited the right property files.
+- **Further help:** [Configure the Config Server volume](#configure-the-config-server-volume), [3. Configure `mosip-config`](#3-configure-mosip-config).
+
+### 503 errors when calling downstream services
+
+- **Symptom:** Calls to downstream services return `503`.
+- **Possible cause:** Spring Cloud LoadBalancer treats `localhost` as a service-registry name.
+- **Solution:** The property `spring.cloud.loadbalancer.enabled=false` is already included in the `bootstrap.properties` steps above for the authentication service. If you still see this error, verify the property is present in the JAR's `bootstrap.properties` (rebuild with `mvn clean install -Dgpg.skip=true` if needed).
+- **Further help:** [5.2 Update `bootstrap.properties`](#52-update-bootstrapproperties).
+
+### Keystore file not found at startup
+
+- **Symptom:** The service fails at startup because the keystore file is not found.
+- **Possible cause:** The path in `mosip.kernel.keymanager.hsm.config-path` is not the absolute path of `mosip-ida-ks.p12`, or it does not use forward slashes on Windows.
+- **Solution:** Double-check the absolute path set in `mosip.kernel.keymanager.hsm.config-path`. Use forward slashes even on Windows.
+- **Further help:** [3.2 `id-authentication-default.properties`](#32-id-authentication-defaultproperties) (see the keystore path note).
+
+### `biosdk-service` shows `Exited (1)` after `docker compose stop` and `start`, or biometric auth fails afterwards
+
+- **Symptom:** `biosdk-service` shows `Exited (1)` after `docker compose stop` and `start`, or biometric auth fails afterwards.
+- **Possible cause:** `docker compose logs biosdk-service` ends with `replace biosdk-client/... ? [y]es, [n]o, [A]ll, [N]one, [r]ename:` followed by `EOF or read error`. The image unzips the mock SDK again on every start and cannot answer the prompt.
+- **Solution:** Run `docker compose up -d --force-recreate biosdk-service`. The database data is kept.
+- **Further help:** [Daily use and stopping services](#daily-use-and-stopping-services).
+
+### An authentication request for an ID that is not seeded fails with `IDA-MLC-018`: `Salt for the given ID not available in database`
+
+- **Symptom:** An authentication request for an ID that is not seeded fails with `IDA-MLC-018` and `Salt for the given ID not available in database`.
+- **Possible cause:** This is expected in this local setup. IDA hashes each ID with a salt chosen by the ID's modulo, and `init.sql` seeds only 22 salts, not the full set of a deployed environment. An ID whose modulo has no seeded salt gets this message instead of the generic "UIN/VID not available in database".
+- **Solution:** Use the identities in [Available Identities](#available-identities-uinvid). Do not add rows to `ida.uin_hash_salt` just to change the message, because the hash of a seeded identity depends on its salt.
+- **Further help:** [Data management and reset](#data-management-and-reset).
+
+### BioSDK service fails to start
+
+- **Symptom:** The `biosdk-service` container does not start.
+- **Possible cause:** The `biosdk-service` depends on `mock-service` being healthy. WireMock's health check runs every 30 seconds, so `biosdk-service` can take up to about a minute to start after WireMock.
+- **Solution:** Check that the WireMock container started successfully (`docker compose logs mock-service`) before the BioSDK container attempts to download the SDK zip.
+- **Further help:** [Prerequisite: prepare the BioSDK mock library](#prerequisite-prepare-the-biosdk-mock-library), [Verify all services are running](#verify-all-services-are-running).
+
+---
+
+## Verification and limitations
+
+This guide was checked on 2 December 2026 against the `develop-1764` branch of `id-authentication` (the revision is the one at the head of this branch when you read this guide) and the `develop` branch of `mosip-config`.
+
+| Environment | Checked by | Result |
+|-------------|-----------|--------|
+| macOS (Apple Silicon, arm64), Docker Desktop 28.5.1 (Compose v2.40.2), JDK 21.0.7, Maven 3.9.6 | Maintainer | The four Docker services start and the BioSDK service answers. The database keeps its data across `docker compose stop` and `start` and across a container recreate; after `docker compose down` and `up` it starts with a new database. After `stop` and `start`, `biosdk-service` exits with code 1, and `docker compose up -d --force-recreate biosdk-service` fixes it. The unit test class `VciServiceImplTest` passes. |
+| Windows 11, Docker Desktop, Java 21 | QA | The local stack was set up from a fresh clone by following this guide. Authentication worked for all four handle types after the handle regex was widened. The findings are tracked in issues [#1850](https://github.com/mosip/id-authentication/issues/1850) and [#1851](https://github.com/mosip/id-authentication/issues/1851). |
+
+Not verified:
+
+- Linux.
+- Intel Macs.
+- Windows Command Prompt (`.bat`) commands other than `prepare-biosdk-mock-lib.bat`.
+- IntelliJ IDEA and VS Code run configurations.
+
+Known limitations:
+
+- The [internal APIs](#55-internal-apis-are-not-supported-locally) cannot be used locally.
+- The database keeps its data in an anonymous Docker volume, so `docker compose down` deletes it (see [Daily use and stopping services](#daily-use-and-stopping-services)).
+- `biosdk-service` must be recreated after `docker compose start`.
+- The local database seeds only 22 salts, so an ID that is not seeded can return `IDA-MLC-018` (see [Troubleshooting](#troubleshooting)).
+- `mosip.ida.handle-types.regex` accepts only `+91...@phone` handles unless you change it (see [Handle types](#handle-types-optional)).
+- The seeded finger biometrics are in WSQ format, so Mock MDS must use the WSQ image type. Use this only for local testing.
+- The `kernel-auth-adapter` dependency in `authentication-service/pom.xml` is a local-only change that must not be committed.
+- On Apple Silicon, the `config-server` image runs under emulation.
 
 ---
 
