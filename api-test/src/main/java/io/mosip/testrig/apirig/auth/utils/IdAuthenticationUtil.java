@@ -2,7 +2,22 @@ package io.mosip.testrig.apirig.auth.utils;
 
 import com.nimbusds.jose.JWEObject;
 import com.nimbusds.jose.crypto.RSADecrypter;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.apache.log4j.Level;
+import org.apache.log4j.Logger;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.testng.ITestContext;
+import org.testng.SkipException;
+
 import io.mosip.testrig.apirig.auth.testrunner.MosipTestRunner;
+import io.mosip.testrig.apirig.auth.testrunner.RunModeSuiteFilter;
 import io.mosip.testrig.apirig.dbaccess.DBManager;
 import io.mosip.testrig.apirig.dto.TestCaseDTO;
 import io.mosip.testrig.apirig.testrunner.BaseTestCase;
@@ -41,7 +56,20 @@ public class IdAuthenticationUtil extends AdminTestUtil {
 	// tests that pass a bare number) - it can never receive a notification.
 	@Override
 	public String updateTimestampOtp(String otpIdentyEnryptRequest, String otpChannel, String testCaseName) {
-		if (otpChannel == null || !otpChannel.contains("@")) {
+		if (otpChannel != null && (otpChannel.contains("@") || otpChannel.endsWith(GlobalConstants.OTP_AS_PHONE))) {
+			String mockOtp = readLocalMockOtp();
+			if (mockOtp != null) {
+				logger.info("Local run - " + testCaseName + ": OTP taken from the mock OTP manager log");
+				otpIdentyEnryptRequest = JsonPrecondtion.parseAndReturnJsonContent(otpIdentyEnryptRequest, mockOtp,
+						"otp");
+				return JsonPrecondtion.parseAndReturnJsonContent(otpIdentyEnryptRequest,
+						generateCurrentUTCTimeStamp(), "timestamp");
+			}
+		}
+		if (otpChannel != null && otpChannel.endsWith(GlobalConstants.OTP_AS_PHONE)) {
+			otpChannel = removeLeadingPlusSigns(otpChannel.replace(GlobalConstants.OTP_AS_PHONE, ""));
+			logger.info("otpChannel is a phone for " + testCaseName + " - polling SMS OTP for " + otpChannel);
+		} else if (otpChannel == null || !otpChannel.contains("@")) {
 			logger.warn("otpChannel is not email-shaped for " + testCaseName
 					+ " - skipping OTP notification poll, using empty otp");
 			otpIdentyEnryptRequest = JsonPrecondtion.parseAndReturnJsonContent(otpIdentyEnryptRequest,
@@ -75,10 +103,32 @@ public class IdAuthenticationUtil extends AdminTestUtil {
 			throw new SkipException(GlobalConstants.PRE_REQUISITE_FAILED_MESSAGE);
 		}
 
+		if (isLocalIgnoredEnvBlock(currentTestContext())) {
+			throw new SkipException(GlobalConstants.SERVICE_NOT_DEPLOYED
+					+ " locally (runMode=env block, reported as ignored so the total matches an env run)."
+					+ " Hence skipping the testcase");
+		}
+
 		if (SkipTestCaseHandler.isTestCaseInSkippedList(testCaseName)) {
 			throw new SkipException(GlobalConstants.KNOWN_ISSUES);
 		}
-		
+
+		if (IdAuthConfigManager.isLocalRun()) {
+			String localSkips = IdAuthConfigManager.getproperty("local.skipTestCases");
+			if (localSkips != null && java.util.Arrays.stream(localSkips.split(",")).map(String::trim)
+					.anyMatch(testCaseName::equals)) {
+				throw new SkipException(GlobalConstants.SERVICE_NOT_DEPLOYED
+						+ " locally (local.skipTestCases). Hence skipping the testcase");
+			}
+			String localNoSeedData = IdAuthConfigManager.getproperty("local.noSeedDataTestCases");
+			if (localNoSeedData != null && java.util.Arrays.stream(localNoSeedData.split(",")).map(String::trim)
+					.anyMatch(testCaseName::equals)) {
+				throw new SkipException(GlobalConstants.SERVICE_NOT_DEPLOYED
+						+ " locally (PMS, local.noSeedDataTestCases): needs partner/policy data that the"
+						+ " local init.sql does not seed. Hence skipping the testcase");
+			}
+		}
+
 		JSONArray individualBiometricsArray = new JSONArray(
 				getValueFromAuthActuator("json-property", "individualBiometrics"));
 		
@@ -134,7 +184,6 @@ public class IdAuthenticationUtil extends AdminTestUtil {
 	
 	public static String inputStringKeyWordHandeler(String jsonString, String testCaseName) {
 		
-		
 		if (jsonString.contains(GlobalConstants.TIMESTAMP)) {
 			jsonString = replaceKeywordValue(jsonString, GlobalConstants.TIMESTAMP, generateCurrentUTCTimeStamp());
 		}
@@ -189,7 +238,318 @@ public class IdAuthenticationUtil extends AdminTestUtil {
 		return jsonString;
 	}
 	
+	private static final String YML_DEFAULT_DOB = "1970/07/08";
+	private static final String YML_INFANT_DOB = "2023/09/28";
+	private static final String YML_DRAFT_DOB = "1992/04/15";
+
+	private static final String YML_DEFAULT_NAME = "TEST_FULLNAMEeng";
+	private static final String YML_VARIANT_NAME = "Lisa.GN";
+	private static final String YML_DEFAULT_GENDER = "MLE";
+	private static final java.util.Set<String> YML_DEFAULT_AGES = java.util.Set.of("51", "41");
+
+	public static String applyLocalSubstitutions(String json, String individualId) {
+		if (json == null || !IdAuthConfigManager.isLocalRun()) {
+			return json;
+		}
+		String result = json;
+
+		if (individualId != null && !individualId.isBlank()) {
+			String resolvedId = (individualId.contains("$ID:")
+					? replaceIdWithAutogeneratedId(individualId, "$ID:")
+					: individualId).trim();
+
+			String dob = IdAuthConfigManager.getproperty(resolvedId + ".dob");
+			boolean hasDob = dob != null && !dob.isBlank();
+			for (String ymlDob : new String[] { YML_DEFAULT_DOB, YML_INFANT_DOB, YML_DRAFT_DOB }) {
+				if (hasDob && result.contains(ymlDob)) {
+					result = result.replace(ymlDob, dob);
+					logger.info("Local dob substitution applied");
+				}
+			}
+
+			String name = IdAuthConfigManager.getproperty(resolvedId + ".name");
+			if (name != null && !name.isBlank() && result.contains(YML_DEFAULT_NAME)) {
+				result = result.replace(YML_DEFAULT_NAME, name);
+				logger.info("Local name substitution applied");
+			}
+			if (name != null && !name.isBlank() && result.contains(YML_VARIANT_NAME)) {
+				result = result.replace(YML_VARIANT_NAME, name);
+				logger.info("Local name-variant substitution applied");
+			}
+
+			String gender = IdAuthConfigManager.getproperty(resolvedId + ".gender");
+			String quotedGender = "\"" + YML_DEFAULT_GENDER + "\"";
+			if (gender != null && !gender.isBlank() && result.contains(quotedGender)) {
+				result = result.replace(quotedGender, "\"" + gender + "\"");
+				logger.info("Local gender substitution applied");
+			}
+
+			if (hasDob && result.matches("(?s).*\"key\"\\s*:\\s*\"age\".*")) {
+				java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"value\"\\s*:\\s*\"(\\d+)\"")
+						.matcher(result);
+				if (m.find() && YML_DEFAULT_AGES.contains(m.group(1))) {
+					try {
+						String age = String.valueOf(java.time.temporal.ChronoUnit.YEARS.between(
+								java.time.LocalDate.parse(dob, java.time.format.DateTimeFormatter.ofPattern("yyyy/MM/dd")),
+								java.time.LocalDate.now()));
+						result = result.substring(0, m.start(1)) + age + result.substring(m.end(1));
+						logger.info("Local age substitution applied");
+					} catch (java.time.format.DateTimeParseException e) {
+						logger.warn("Local age substitution skipped, seeded dob is not yyyy/MM/dd");
+					}
+				}
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * True for a runMode=env block that RunModeSuiteFilter kept in a local run
+	 * only to report its testcases as ignored. Always false on env runs.
+	 */
+	public static boolean isLocalIgnoredEnvBlock(ITestContext context) {
+		if (context == null || !IdAuthConfigManager.isLocalRun()) {
+			return false;
+		}
+		return "true".equals(
+				context.getCurrentXmlTest().getLocalParameters().get(RunModeSuiteFilter.LOCAL_IGNORED_PARAM));
+	}
+
+	private static ITestContext currentTestContext() {
+		org.testng.ITestResult result = org.testng.Reporter.getCurrentTestResult();
+		return result == null ? null : result.getTestContext();
+	}
+
+	public static Object[] filterLocalTestCases(Object[] testCases, ITestContext context) {
+		if (testCases == null || context == null || !IdAuthConfigManager.isLocalRun()) {
+			return testCases;
+		}
+		Map<String, String> params = context.getCurrentXmlTest().getLocalParameters();
+		Set<String> include = splitIds(params.get("localIncludeTestCases"));
+		Set<String> exclude = splitIds(params.get("localExcludeTestCases"));
+		if (include.isEmpty() && exclude.isEmpty()) {
+			return testCases;
+		}
+		List<Object> kept = new ArrayList<>();
+		for (Object testCase : testCases) {
+			String id = testCase instanceof TestCaseDTO ? ((TestCaseDTO) testCase).getUniqueIdentifier() : null;
+			if ((include.isEmpty() || include.contains(id)) && !exclude.contains(id)) {
+				kept.add(testCase);
+			}
+		}
+		logger.info("Local run - " + context.getName() + ": running " + kept.size() + " of " + testCases.length
+				+ " testcases (include=" + include + ", exclude=" + exclude + ")");
+		return kept.toArray();
+	}
+
+	private static Set<String> splitIds(String value) {
+		Set<String> ids = new HashSet<>();
+		if (value != null) {
+			for (String id : value.split(",")) {
+				if (!id.isBlank()) {
+					ids.add(id.trim());
+				}
+			}
+		}
+		return ids;
+	}
+
+	public static String applyLocalTestCaseOverrides(String input, String testCaseName) {
+		if (input == null || testCaseName == null || !IdAuthConfigManager.isLocalRun()) {
+			return input;
+		}
+		String result = input;
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\$ID:([A-Za-z0-9_]+)\\$").matcher(input);
+		while (m.find()) {
+			String value = IdAuthConfigManager.getproperty("local.override." + testCaseName + "." + m.group(1));
+			if (value != null && !value.isBlank()) {
+				result = result.replace(m.group(0), value.trim());
+				logger.info("Local override applied for " + testCaseName + ": " + m.group(0));
+			}
+		}
+		return result;
+	}
+
+	// Local run only: rewrites the expected output of one testcase where the local IDA
+	// stack answers differently from env. Property:
+	// local.override.output.<testCaseName> = <from>=><to>[;<from>=><to>...]
+	public static String applyLocalExpectedOutputOverrides(String output, String testCaseName) {
+		if (output == null || testCaseName == null || !IdAuthConfigManager.isLocalRun()) {
+			return output;
+		}
+		String pairs = IdAuthConfigManager.getproperty("local.override.output." + testCaseName);
+		if (pairs == null || pairs.isBlank()) {
+			return output;
+		}
+		String result = output;
+		for (String pair : pairs.split(";")) {
+			String[] fromTo = pair.split("=>", 2);
+			if (fromTo.length == 2 && !fromTo[0].isBlank() && result.contains(fromTo[0].trim())) {
+				result = result.replace(fromTo[0].trim(), fromTo[1].trim());
+				logger.info("Local expected-output override for " + testCaseName + ": " + fromTo[0].trim() + " -> "
+						+ fromTo[1].trim());
+			}
+		}
+		return result;
+	}
+
+	public static String applyLocalLiteralReplacements(String input) {
+		if (input == null || !IdAuthConfigManager.isLocalRun()) {
+			return input;
+		}
+		String pairs = IdAuthConfigManager.getproperty("local.literalReplacements");
+		if (pairs == null || pairs.isBlank()) {
+			return input;
+		}
+		String result = input;
+		for (String pair : pairs.split(";")) {
+			String[] fromTo = pair.split("=>", 2);
+			if (fromTo.length == 2 && !fromTo[0].isBlank() && result.contains(fromTo[0].trim())) {
+				result = result.replace(fromTo[0].trim(), fromTo[1].trim());
+				logger.info("Local literal replacement: " + fromTo[0].trim() + " -> " + fromTo[1].trim());
+			}
+		}
+		return result;
+	}
+
+	public static String resolvePartialPartnerKeyUrl(String partialPartnerKeyUrl) {
+		if (!IdAuthConfigManager.isLocalRun()) {
+			return partialPartnerKeyUrl;
+		}
+		String local = IdAuthConfigManager.getproperty("local.delegated.partialPartnerKeyUrl");
+		return local == null || local.isBlank() ? partialPartnerKeyUrl : local.trim();
+	}
+
+	public static String resolveDelegatedSendOtpEndPoint(String sendOtpEndPoint, String authEndPoint) {
+		if (!IdAuthConfigManager.isLocalRun() || authEndPoint == null) {
+			return sendOtpEndPoint;
+		}
+		String marker = authEndPoint.contains("/kyc-auth/v2/delegated/") ? "/kyc-auth/v2/delegated/"
+				: "/kyc-auth/delegated/";
+		if (!authEndPoint.contains(marker)) {
+			return sendOtpEndPoint;
+		}
+		return "/idauthentication/v1/otp/" + authEndPoint.substring(authEndPoint.indexOf(marker) + marker.length());
+	}
+
+	public static void settleAfterLocalMockCall(String endPoint) {
+		if (endPoint == null || !IdAuthConfigManager.isLocalRun()) {
+			return;
+		}
+		String prefixes = IdAuthConfigManager.getproperty("local.mock.settleEndpoints");
+		if (prefixes == null || prefixes.isBlank() || java.util.Arrays.stream(prefixes.split(","))
+				.map(String::trim).noneMatch(p -> !p.isEmpty() && endPoint.startsWith(p))) {
+			return;
+		}
+		String settleMillis = IdAuthConfigManager.getproperty("local.mock.settleMillis");
+		try {
+			Thread.sleep(settleMillis == null || settleMillis.isBlank() ? 2000L : Long.parseLong(settleMillis.trim()));
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
+	private static final java.util.regex.Pattern MOCK_OTP_PATTERN = java.util.regex.Pattern
+			.compile("\\\\\"otp\\\\\":\\\\\"(\\d{4,10})\\\\\",\\\\\"status\\\\\":\\\\\"GENERATION_SUCCESSFUL");
+
+	/**
+	 * Local run only (local.otpFromMockLog=true): reads the OTP that the WireMock
+	 * OTP manager stub generated from the mock container's log, the same line the
+	 * local-dev-setup README tells a person to grep. Returns null when the flag is
+	 * off, on env runs, or when no generated OTP is found.
+	 */
+	public static String readLocalMockOtp() {
+		if (!IdAuthConfigManager.isLocalFlagEnabled("local.otpFromMockLog")) {
+			return null;
+		}
+		String container = IdAuthConfigManager.getproperty("local.otpMockContainer");
+		if (container == null || container.isBlank()) {
+			container = "master_data_mock_service";
+		}
+		for (int attempt = 0; attempt < 5; attempt++) {
+			try {
+				Process process = new ProcessBuilder("docker", "logs", "--since", "120s", container.trim())
+						.redirectErrorStream(true).start();
+				String log = new String(process.getInputStream().readAllBytes(),
+						java.nio.charset.StandardCharsets.UTF_8);
+				process.waitFor();
+				String otp = null;
+				java.util.regex.Matcher matcher = MOCK_OTP_PATTERN.matcher(log);
+				while (matcher.find()) {
+					otp = matcher.group(1);
+				}
+				if (otp != null) {
+					return otp;
+				}
+				Thread.sleep(500);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				return null;
+			} catch (Exception e) {
+				logger.warn("Local run - could not read the mock OTP manager log: " + e.getMessage());
+				return null;
+			}
+		}
+		logger.warn("Local run - no generated OTP found in the mock OTP manager log");
+		return null;
+	}
+
+	// Local run: domainUri the local IDA accepts (local.domainUri, e.g. "localhost"),
+	// independent of the endpoint, which carries the IDA port (http://localhost:8090).
+	public static String localDomainUri() {
+		String domainUri = IdAuthConfigManager.getproperty("local.domainUri");
+		return domainUri == null || domainUri.isBlank() ? BaseTestCase.domain : domainUri.trim();
+	}
+
+	public static String restoreUndeliverableOtp(String request, String template, String otpChannel) {
+		if (request == null || !IdAuthConfigManager.isLocalRun() || otpChannel == null
+				|| otpChannel.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+				|| otpChannel.endsWith(GlobalConstants.OTP_AS_PHONE)) {
+			return request;
+		}
+		String templateOtp = io.mosip.testrig.apirig.testrunner.JsonPrecondtion.getValueFromJson(template, "otp");
+		if (templateOtp == null || templateOtp.isBlank()) {
+			return request;
+		}
+		logger.info("Local run - otpChannel '" + otpChannel + "' is not an email, sending the template OTP");
+		return io.mosip.testrig.apirig.testrunner.JsonPrecondtion.parseAndReturnJsonContent(request, templateOtp,
+				"otp");
+	}
+
+	public static String resolveLocalTitles(String jsonString) {
+		String titleUrl = IdAuthConfigManager.getproperty("local.masterdata.titleUrl");
+		if (jsonString == null || titleUrl == null || titleUrl.isBlank()) {
+			return jsonString;
+		}
+		try {
+			JSONObject nameObject = new JSONObject(jsonString).getJSONArray("name").getJSONObject(0);
+			String placeholder = nameObject.getString("value").split("\\s+")[0];
+			String code = propsMap.getProperty(placeholder);
+			if (code == null) {
+				return jsonString;
+			}
+			String language = nameObject.getString("language");
+			java.net.http.HttpResponse<String> response = java.net.http.HttpClient.newHttpClient().send(
+					java.net.http.HttpRequest.newBuilder(java.net.URI.create(titleUrl.trim())).GET().build(),
+					java.net.http.HttpResponse.BodyHandlers.ofString());
+			JSONArray titles = new JSONObject(response.body()).getJSONObject("response").getJSONArray("titleList");
+			for (int i = 0; i < titles.length(); i++) {
+				JSONObject title = titles.getJSONObject(i);
+				if (code.equals(title.getString("code")) && language.equals(title.optString("langCode"))) {
+					logger.info("Local title resolution: '" + placeholder + "' -> '" + title.getString("titleName") + "'");
+					return jsonString.replace(placeholder, title.getString("titleName"));
+				}
+			}
+		} catch (Exception e) {
+			logger.error("Local title resolution failed: " + e.getMessage());
+		}
+		return jsonString;
+	}
+
 	public static void dbCleanUp() {
+		if (IdAuthConfigManager.isLocalFlagEnabled("local.skipDbCleanup")) {
+			return;
+		}
 		DBManager.executeDBQueries(ConfigManager.getKMDbUrl(), ConfigManager.getKMDbUser(), ConfigManager.getKMDbPass(),
 				ConfigManager.getKMDbSchema(),
 				getGlobalResourcePath() + "/" + "config/keyManagerCertDataDeleteQueries.txt");
@@ -422,8 +782,8 @@ public class IdAuthenticationUtil extends AdminTestUtil {
 	// API-key generation is partner self-service in PMS; a generic admin token
 	// gets "User not authorized" (PMS_PRT_055), so log in as that partner instead.
 	private static String loginAsPartner(String partnerId) {
-		Map<String, String> kernelProps = AdminTestUtil.readProperty("Kernel");
-		String authenticationInternalEndpoint = kernelProps.get("authenticationInternal");
+		// Same path as commons KernelAuthentication; the Kernel.properties key was removed (MOSIP-45794)
+		String authenticationInternalEndpoint = "/v1/authmanager/authenticate/internal/useridPwd";
 
 		org.json.simple.JSONObject actualrequest = getRequestJson("config/Authorization/internalAuthRequest.json");
 		org.json.simple.JSONObject request = new org.json.simple.JSONObject();

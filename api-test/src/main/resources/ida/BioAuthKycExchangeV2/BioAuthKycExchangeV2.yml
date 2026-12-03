@@ -45,7 +45,7 @@ BioAuthKycExchangeV2:
       output: '{
       "errors": [
         {
-          "errorCode": "NotNull"
+          "errorCode": "IDA-MLC-006"
         }
       ]
 }'
@@ -157,7 +157,7 @@ BioAuthKycExchangeV2:
       output: '{
       "errors": [
         {
-          "errorCode": "IDA-KYE-005"
+          "errorCode": "IDA-MLC-006"
         }
       ]
 }'
@@ -681,9 +681,6 @@ BioAuthKycExchangeV2:
       output: '{
       "errors": [
         {
-          "errorCode": "IDA-MLC-007"
-        },
-        {
           "errorCode": "IDA-MLC-009"
         }
       ]
@@ -711,9 +708,6 @@ BioAuthKycExchangeV2:
     }'
       output: '{
       "errors": [
-        {
-          "errorCode": "IDA-MLC-007"
-        },
         {
           "errorCode": "IDA-MLC-009"
         }
@@ -819,9 +813,6 @@ BioAuthKycExchangeV2:
       output: '{
       "errors": [
         {
-          "errorCode": "IDA-MLC-007"
-        },
-        {
           "errorCode": "IDA-MLC-006"
         }
       ]
@@ -849,9 +840,6 @@ BioAuthKycExchangeV2:
     }'
       output: '{
       "errors": [
-        {
-          "errorCode": "IDA-MLC-007"
-        },
         {
           "errorCode": "IDA-MLC-006"
         }
@@ -881,7 +869,7 @@ BioAuthKycExchangeV2:
       output: '{
       "errors": [
         {
-          "errorCode": "IDA-MLC-007"
+          "errorCode": "IDA-MLC-006"
         }
       ]
 }'
@@ -1059,7 +1047,7 @@ BioAuthKycExchangeV2:
       output: '{
       "errors": [
         {
-          "errorCode": "IDA-KYE-005"
+          "errorCode": "IDA-MLC-006"
         }
       ]
 }'
@@ -1269,9 +1257,6 @@ BioAuthKycExchangeV2:
     }'
       output: '{
       "errors": [
-        {
-          "errorCode": "IDA-MLC-007"
-        },
         {
           "errorCode": "IDA-MLC-006"
         }

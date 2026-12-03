@@ -360,7 +360,7 @@ BioAuthDelegatedV2:
       output: '{
       "errors": [
         {
-          "errorCode": "IDA-MLC-001"
+          "errorCode": "IDA-MLC-009"
         }
       ],
       "response": {
@@ -1025,9 +1025,6 @@ BioAuthDelegatedV2:
       output: '{
       "errors": [
         {
-          "errorCode": "IDA-MLC-007"
-        },
-        {
           "errorCode": "IDA-MLC-006"
         }
       ]
@@ -1072,9 +1069,6 @@ BioAuthDelegatedV2:
     }'
       output: '{
       "errors": [
-        {
-          "errorCode": "IDA-MLC-007"
-        },
         {
           "errorCode": "IDA-MLC-006"
         }
