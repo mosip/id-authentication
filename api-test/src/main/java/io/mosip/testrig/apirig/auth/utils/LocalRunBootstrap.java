@@ -132,8 +132,7 @@ public class LocalRunBootstrap {
 
 			File keysDir = new File(AdminTestUtil.getKeysDirPath());
 			if (!keysDir.exists() && !keysDir.mkdirs()) {
-				LOGGER.error("Could not create keys directory: " + keysDir.getAbsolutePath());
-				return certificate;
+				throw new IllegalStateException("Could not create keys directory: " + keysDir.getAbsolutePath());
 			}
 
 			File target = new File(keysDir, "ida-partner.cer");
@@ -141,8 +140,8 @@ public class LocalRunBootstrap {
 			LOGGER.info("Installed IDA encryption certificate at " + target.getAbsolutePath());
 			return certificate;
 		} catch (Exception e) {
-			LOGGER.error("Failed to install the IDA encryption certificate: " + e.getMessage(), e);
-			return null;
+			// Without this certificate every encrypted request fails, so stop the local run here.
+			throw new IllegalStateException("Failed to install the IDA encryption certificate: " + e.getMessage(), e);
 		}
 	}
 

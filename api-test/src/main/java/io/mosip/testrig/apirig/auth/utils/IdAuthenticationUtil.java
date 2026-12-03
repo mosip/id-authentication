@@ -453,45 +453,113 @@ public class IdAuthenticationUtil extends AdminTestUtil {
 			.compile("\\\\\"otp\\\\\":\\\\\"(\\d{4,10})\\\\\",\\\\\"status\\\\\":\\\\\"GENERATION_SUCCESSFUL");
 
 	/**
+	 * Docker log time of the newest OTP generation line seen just before the current
+	 * send-OTP request (local runs only). readLocalMockOtp accepts only later lines,
+	 * so it cannot return the OTP of an earlier request. Both times come from the
+	 * Docker log, so the host and Docker clocks do not need to agree.
+	 */
+	private static volatile java.time.Instant localOtpLogMarker = null;
+
+	private static final class MockOtpEntry {
+		final String otp;
+		final java.time.Instant time;
+
+		MockOtpEntry(String otp, java.time.Instant time) {
+			this.otp = otp;
+			this.time = time;
+		}
+	}
+
+	/**
+	 * Local run only (local.otpFromMockLog=true): call just before a send-OTP request
+	 * whose OTP is later read with readLocalMockOtp. No-op otherwise.
+	 */
+	public static void markLocalOtpRequestStart() {
+		localOtpLogMarker = null;
+		if (!IdAuthConfigManager.isLocalFlagEnabled("local.otpFromMockLog")) {
+			return;
+		}
+		try {
+			MockOtpEntry latest = latestMockOtp(null);
+			// No earlier OTP in the window: any OTP found later belongs to this request.
+			localOtpLogMarker = latest == null || latest.time == null ? java.time.Instant.EPOCH : latest.time;
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		} catch (Exception e) {
+			logger.warn("Local run - could not read the mock OTP manager log before send-OTP: " + e.getMessage());
+		}
+	}
+
+	/**
 	 * Local run only (local.otpFromMockLog=true): reads the OTP that the WireMock
 	 * OTP manager stub generated from the mock container's log, the same line the
-	 * local-dev-setup README tells a person to grep. Returns null when the flag is
-	 * off, on env runs, or when no generated OTP is found.
+	 * local-dev-setup README tells a person to grep. After markLocalOtpRequestStart,
+	 * only an OTP logged after that call is accepted. Returns null when the flag is
+	 * off, on env runs, or when no such OTP is found.
 	 */
 	public static String readLocalMockOtp() {
 		if (!IdAuthConfigManager.isLocalFlagEnabled("local.otpFromMockLog")) {
 			return null;
 		}
+		java.time.Instant after = localOtpLogMarker;
+		localOtpLogMarker = null;
+		try {
+			for (int attempt = 0; attempt < 10; attempt++) {
+				MockOtpEntry entry = latestMockOtp(after);
+				if (entry != null) {
+					return entry.otp;
+				}
+				Thread.sleep(500);
+			}
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return null;
+		} catch (Exception e) {
+			logger.warn("Local run - could not read the mock OTP manager log: " + e.getMessage());
+			return null;
+		}
+		logger.warn("Local run - no OTP generated for this request found in the mock OTP manager log");
+		return null;
+	}
+
+	/**
+	 * Newest OTP generation line in the last 120s of the mock OTP manager log, or, when
+	 * after is set, the newest one logged after that time. Null when there is none.
+	 */
+	private static MockOtpEntry latestMockOtp(java.time.Instant after) throws Exception {
 		String container = IdAuthConfigManager.getproperty("local.otpMockContainer");
 		if (container == null || container.isBlank()) {
 			container = "master_data_mock_service";
 		}
-		for (int attempt = 0; attempt < 5; attempt++) {
-			try {
-				Process process = new ProcessBuilder("docker", "logs", "--since", "120s", container.trim())
-						.redirectErrorStream(true).start();
-				String log = new String(process.getInputStream().readAllBytes(),
-						java.nio.charset.StandardCharsets.UTF_8);
-				process.waitFor();
-				String otp = null;
-				java.util.regex.Matcher matcher = MOCK_OTP_PATTERN.matcher(log);
-				while (matcher.find()) {
-					otp = matcher.group(1);
-				}
-				if (otp != null) {
-					return otp;
-				}
-				Thread.sleep(500);
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-				return null;
-			} catch (Exception e) {
-				logger.warn("Local run - could not read the mock OTP manager log: " + e.getMessage());
-				return null;
+		Process process = new ProcessBuilder("docker", "logs", "--timestamps", "--since", "120s", container.trim())
+				.redirectErrorStream(true).start();
+		String log = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+		process.waitFor();
+		MockOtpEntry latest = null;
+		for (String line : log.split("\\R")) {
+			java.util.regex.Matcher matcher = MOCK_OTP_PATTERN.matcher(line);
+			if (!matcher.find()) {
+				continue;
 			}
+			java.time.Instant time = null;
+			int space = line.indexOf(' ');
+			if (space > 0) {
+				try {
+					time = java.time.Instant.parse(line.substring(0, space));
+				} catch (java.time.format.DateTimeParseException e) {
+					time = null;
+				}
+			}
+			if (after != null && (time == null || !time.isAfter(after))) {
+				continue;
+			}
+			String otp = matcher.group(1);
+			while (matcher.find()) {
+				otp = matcher.group(1);
+			}
+			latest = new MockOtpEntry(otp, time);
 		}
-		logger.warn("Local run - no generated OTP found in the mock OTP manager log");
-		return null;
+		return latest;
 	}
 
 	// Local run: domainUri the local IDA accepts (local.domainUri, e.g. "localhost"),

@@ -123,6 +123,7 @@ public class MultiFactorAuthNew extends IdAuthenticationUtil implements ITest {
 		}
 		
 		NotificationListener.markRequestStart();
+		IdAuthenticationUtil.markLocalOtpRequestStart();
 		Response otpResponse = postRequestWithAuthHeaderAndSignature(ApplnURI + sendOtpEndPoint,
 				getJsonFromTemplate(otpReqJson.toString(), sendOtpReqTemplate), testCaseDTO.getTestCaseName());
 

@@ -137,6 +137,7 @@ public class OtpAuthNew extends IdAuthenticationUtil implements ITest {
 		
 		Response otpResponse = null;
 		NotificationListener.markRequestStart();
+		IdAuthenticationUtil.markLocalOtpRequestStart();
 		if(isInternal)
 			otpResponse = postRequestWithCookieAuthHeaderAndSignature(ApplnURI + sendOtpEndPoint, getJsonFromTemplate(otpReqJson.toString(), sendOtpReqTemplate), COOKIENAME, "resident", testCaseDTO.getTestCaseName());
 		else

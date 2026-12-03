@@ -27,12 +27,16 @@ public class IdAuthConfigManager extends ConfigManager{
 		// Load scope specific properties
 		loadInto(moduleSpecificPropertiesMap, IDA_PROPERTIES);
 
-		if (isLocalRunRequested(moduleSpecificPropertiesMap)) {
+		// Resolve the run mode once (system property, then environment variable, then
+		// Ida.properties) and store it, so isLocalRun() always returns the same decision.
+		boolean localRun = isLocalRunRequested(moduleSpecificPropertiesMap);
+		if (localRun) {
 			loadInto(moduleSpecificPropertiesMap, IDA_LOCAL_PROPERTIES);
-			moduleSpecificPropertiesMap.put(LOCAL_RUN_KEY, "yes");
 			LOGGER.info("LOCAL RUN MODE ENABLED - overlaid " + IDA_LOCAL_PROPERTIES);
 			makeCertDirNameFilesystemSafe();
 		}
+		// Set after the overlay, so a localRun key in Ida-local.properties cannot change it.
+		moduleSpecificPropertiesMap.put(LOCAL_RUN_KEY, localRun ? "yes" : "no");
 
 		// Add module specific properties as well.
 		init(moduleSpecificPropertiesMap);
@@ -73,12 +77,9 @@ public class IdAuthConfigManager extends ConfigManager{
 		return isEnabled(value);
 	}
 
+	// Returns the run mode that init() resolved and stored.
 	public static boolean isLocalRun() {
-		String value = System.getProperty(LOCAL_RUN_KEY);
-		if (value == null || value.isBlank()) {
-			value = getproperty(LOCAL_RUN_KEY);
-		}
-		return isEnabled(value);
+		return isEnabled(getproperty(LOCAL_RUN_KEY));
 	}
 
 	private static boolean isEnabled(String value) {

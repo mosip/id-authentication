@@ -314,6 +314,13 @@ downloads the `exec-maven-plugin`. Wait for one run to exit before starting
 the next: each run clears the staged test resources at start-up. The report is
 written to `api-test/testng-report/`.
 
+To run only some testcases, set `testCasesToExecute` in `Ida.properties` to a
+comma-separated list of `uniqueIdentifier` values, as on an environment run. The
+rig adds the testcases they depend on (`config/testCaseInterDependency.json`).
+
+The run exits with code 0 when the tests ran, and 1 when the local start-up
+failed (for example a missing `local.*` setting or certificate) and no tests ran.
+
 > **Run local mode from the classes, not from the jar.** `exec:java` (or an
 > IDE, see below) runs the rig from `target/classes` with the dependency jars
 > as Maven resolves them. Do not use `java -jar
@@ -424,9 +431,11 @@ docker compose logs -f mock-service | grep --line-buffered "OTP for"
 ```
 
 You do not need this for a rig run: the rig reads the OTP itself. After each
-send-OTP it runs `docker logs --since 120s master_data_mock_service` and takes
-the newest OTP from the OTP manager's rendered response
-(`"otp":"<digits>","status":"GENERATION_SUCCESSFUL"`), with
+send-OTP it runs `docker logs --timestamps --since 120s master_data_mock_service`
+and takes the newest OTP from the OTP manager's rendered response
+(`"otp":"<digits>","status":"GENERATION_SUCCESSFUL"`) that was logged after the
+send-OTP request started, so it never reuses an earlier test's OTP. This needs
+`local.otpFromMockLog = true` in
 `local.otpFromMockLog = true` in `Ida-local.properties` (the container name is
 `local.otpMockContainer`). So the WireMock OTP stub keeps its random OTP, and
 the machine running the rig needs the `docker` command on its PATH. If no OTP

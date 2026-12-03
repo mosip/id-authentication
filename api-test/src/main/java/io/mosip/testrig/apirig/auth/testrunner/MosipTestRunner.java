@@ -96,6 +96,7 @@ public class MosipTestRunner {
 			setLogLevels();
 
 			if (IdAuthConfigManager.isLocalRun()) {
+				int exitCode = 0;
 				try {
 					LocalRunBootstrap.initialize();
 					String mdsPurpose = IdAuthConfigManager.getproperty("local.mds.purpose");
@@ -104,11 +105,13 @@ public class MosipTestRunner {
 					}
 					LOGGER.info("Local run - generating biometric test data with purpose: " + mdsPurpose);
 					BiometricDataProvider.generateBiometricTestData(mdsPurpose);
+					applyTestCaseScope();
 					startTestRunner();
 				} catch (Exception e) {
+					exitCode = 1;
 					LOGGER.error("Local run failed: " + e.getMessage(), e);
 				} finally {
-					shutdown(watchdog);
+					shutdown(watchdog, exitCode);
 				}
 				return;
 			}
@@ -174,13 +177,7 @@ public class MosipTestRunner {
 
 			BiometricDataProvider.generateBiometricTestData("Registration");
 			
-			String testCasesToExecuteString = IdAuthConfigManager.getproperty("testCasesToExecute");
-
-			DependencyResolver.loadDependencies(
-					getGlobalResourcePath() + "/" + "config/testCaseInterDependency.json");
-			if (!testCasesToExecuteString.isBlank()) {
-				IdAuthenticationUtil.testCasesInRunScope = DependencyResolver.getDependencies(testCasesToExecuteString);
-			}
+			applyTestCaseScope();
 
 			if (partnerKeyURL.isEmpty() || ekycPartnerKeyURL.isEmpty())
 				LOGGER.error("partnerKeyURL is null");
@@ -229,13 +226,27 @@ public class MosipTestRunner {
 		}
 	}
 
-	private static void shutdown(Watchdog watchdog) {
+	/**
+	 * Limits the run to testCasesToExecute (plus the testcases they depend on) when
+	 * the property is set. Used by both env and local runs.
+	 */
+	private static void applyTestCaseScope() throws Exception {
+		String testCasesToExecuteString = IdAuthConfigManager.getproperty("testCasesToExecute");
+
+		DependencyResolver.loadDependencies(
+				getGlobalResourcePath() + "/" + "config/testCaseInterDependency.json");
+		if (!testCasesToExecuteString.isBlank()) {
+			IdAuthenticationUtil.testCasesInRunScope = DependencyResolver.getDependencies(testCasesToExecuteString);
+		}
+	}
+
+	private static void shutdown(Watchdog watchdog, int exitCode) {
 		OTPListener.bTerminate = true;
 		HealthChecker.bTerminate = true;
 		if (watchdog != null) {
 			watchdog.stop();
 		}
-		System.exit(0);
+		System.exit(exitCode);
 	}
 
 	public static void suiteSetup(String runType) {
