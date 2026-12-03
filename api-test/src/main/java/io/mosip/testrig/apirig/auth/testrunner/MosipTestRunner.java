@@ -185,8 +185,15 @@ public class MosipTestRunner {
 				startTestRunner();
 		} catch (Exception e) {
 			LOGGER.error("Exception " + e.getMessage());
+			// A local run that fails during start-up, before its own handler above, exits
+			// with 1 and skips the env clean-up below. Env runs continue as before.
+			if (IdAuthConfigManager.isLocalRun()) {
+				LOGGER.error("Local run failed during start-up", e);
+				shutdown(watchdog, 1);
+				return;
+			}
 		}
-		
+
 		// Each clean-up step runs on its own, so a failing call (for example a Keycloak
 		// 500) does not skip the remaining steps or the System.exit below. Otherwise the
 		// HealthChecker thread keeps the JVM, and the pod, running after the report.
