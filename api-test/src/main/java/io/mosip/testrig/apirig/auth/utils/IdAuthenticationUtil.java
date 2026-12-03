@@ -493,9 +493,12 @@ public class IdAuthenticationUtil extends AdminTestUtil {
 	/**
 	 * Local run only (local.otpFromMockLog=true): reads the OTP that the WireMock
 	 * OTP manager stub generated from the mock container's log, the same line the
-	 * local-dev-setup README tells a person to grep. After markLocalOtpRequestStart,
-	 * only an OTP logged after that call is accepted. Returns null when the flag is
-	 * off, on env runs, or when no such OTP is found.
+	 * local-dev-setup README tells a person to grep. Only an OTP logged after
+	 * markLocalOtpRequestStart is accepted. The suites run one testcase at a time and
+	 * send-OTP is synchronous (IDA answers only after the mock has logged the OTP), so
+	 * an earlier request's OTP is always in the log before the next marker is taken.
+	 * Returns null when the flag is off, on env runs, when the marker is missing, or
+	 * when no such OTP is found.
 	 */
 	public static String readLocalMockOtp() {
 		if (!IdAuthConfigManager.isLocalFlagEnabled("local.otpFromMockLog")) {
@@ -503,6 +506,12 @@ public class IdAuthenticationUtil extends AdminTestUtil {
 		}
 		java.time.Instant after = localOtpLogMarker;
 		localOtpLogMarker = null;
+		if (after == null) {
+			// The log could not be read before send-OTP, so a found OTP cannot be tied
+			// to this request: do not guess (the caller falls back to preconfiguredOtp).
+			logger.warn("Local run - no OTP log marker for this request, not reading the mock OTP log");
+			return null;
+		}
 		try {
 			for (int attempt = 0; attempt < 10; attempt++) {
 				MockOtpEntry entry = latestMockOtp(after);
@@ -534,7 +543,10 @@ public class IdAuthenticationUtil extends AdminTestUtil {
 		Process process = new ProcessBuilder("docker", "logs", "--timestamps", "--since", "120s", container.trim())
 				.redirectErrorStream(true).start();
 		String log = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-		process.waitFor();
+		int exitCode = process.waitFor();
+		if (exitCode != 0) {
+			throw new java.io.IOException("docker logs " + container.trim() + " exited with " + exitCode);
+		}
 		MockOtpEntry latest = null;
 		for (String line : log.split("\\R")) {
 			java.util.regex.Matcher matcher = MOCK_OTP_PATTERN.matcher(line);
