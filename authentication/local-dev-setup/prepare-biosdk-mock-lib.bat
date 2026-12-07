@@ -9,7 +9,7 @@ REM Re-run only if you need to refresh the file.
 REM
 REM Requirements: curl (built-in Windows 10+), PowerShell 5.0+ (for Compress-Archive)
 
-setlocal enabledelayedexpansion
+setlocal
 
 set SCRIPT_DIR=%~dp0
 set TARGET_DIR=%SCRIPT_DIR%docker-compose\wiremock\__files
@@ -26,7 +26,7 @@ echo.
 REM Create temp directory
 mkdir "%TEMP_DIR%" 2>nul
 
-echo [1/3] Downloading mock-sdk JAR from Maven Central (~110 MB)...
+echo [1/3] Downloading mock-sdk JAR from Maven Central (~171 MB)...
 curl -L --progress-bar "%JAR_URL%" -o "%TEMP_DIR%\%JAR_NAME%"
 if %ERRORLEVEL% neq 0 (
     echo ERROR: Download failed. Check your internet connection and retry.
@@ -65,6 +65,6 @@ echo ========================================
 echo  Done! biosdk-service is ready to start.
 echo ========================================
 echo.
-echo Next step:
-echo   cd local-dev-setup\docker-compose
+echo Next step (run from your workspace folder, see README section 4):
+echo   cd id-authentication\authentication\local-dev-setup\docker-compose
 echo   docker compose up -d

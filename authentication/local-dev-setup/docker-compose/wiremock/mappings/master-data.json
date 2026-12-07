@@ -219,6 +219,1036 @@
         ],
         "body": "{\"id\":null,\"version\":null,\"responsetime\":\"{{now timezone='UTC' format='yyyy-MM-dd\\'T\\'HH:mm:ss.SSS\\'Z\\''}}\",\"metadata\":null,\"response\":{\"status\":\"success\",\"message\":\"Email Request submitted\"},\"errors\":null}"
       }
+    },
+    {
+      "name": "To download IDA-FIR Certificate for MockMDS.",
+      "request": {
+        "method": "GET",
+        "url": "/idauthentication/v1/internal/getCertificate?applicationId=IDA&referenceId=IDA-FIR"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\n\"id\": null,\n\"version\": null,\n\"responsetime\": \"2026-06-22T13:11:05.033Z\",\n\"metadata\": null,\n\"response\": {\n\"certificate\": \"-----BEGIN CERTIFICATE-----\\nMIIDkDCCAnigAwIBAgIIDzy+CbOOT/swDQYJKoZIhvcNAQELBQAwazELMAkGA1UE\\nBhMCSU4xCzAJBgNVBAgMAktBMRIwEAYDVQQHDAlCQU5HQUxPUkUxDjAMBgNVBAoM\\nBW1vc2lwMQ4wDAYDVQQLDAVJSUlUQjEbMBkGA1UEAwwSd3d3Lm1vc2lwLmlvIChJ\\nREEpMB4XDTI2MDQwNDA0MTcwNFoXDTQ2MDQwNDA0MTcwNFowZDELMAkGA1UEBhMC\\nSU4xCzAJBgNVBAgMAktBMRIwEAYDVQQHDAlCQU5HQUxPUkUxDjAMBgNVBAoMBW1v\\nc2lwMQ4wDAYDVQQLDAVJSUlUQjEUMBIGA1UEAwwLSURBLUlEQS1GSVIwggEiMA0G\\nCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDjeneaPTKhC/rF84xeMmnM41fOMC/6\\nGTTY3NQtJHH4wuRtJm2O8IDhoNNUo/xvDhE2bVK1EAaMlkk0Bk7WWpXYu8PclAGu\\nNie8sUrJSq0Zu4acAH2/OgmqDesSkSk+CGrsN44G6IB0bG9M6Do0TQsgUNHHEN3R\\nkdegl0jfJ1+GLBMpg2kB/MkShjbF6j7VpNg4Gi50ocwWWXdtzQ+IEgGEydPt3274\\nJTUH4gejB8OvKpOf0gkcvnH/jxKZWT45W66lnyzJyYzBRQ4lqvShT1gRocwHvetV\\n3mYgHc+TB3OsnaG4D4E0oEPvExfvH921Hj341Zt0GwGj/MHClJrk8rbJAgMBAAGj\\nPzA9MAwGA1UdEwEB/wQCMAAwHQYDVR0OBBYEFIqAH7OFnQ/GIX8xZ+24PDHHO/HV\\nMA4GA1UdDwEB/wQEAwIFIDANBgkqhkiG9w0BAQsFAAOCAQEAXYIAweKK9iy6D09c\\nF1LZsKJ22bNmDCXFpjPcPi16Cyh+8w2pa9hFt+9bXq+j1nUYYQuaozf7fRZbO7CT\\nvVXn6W3T6R+3PEbVDG3cTQGPF6gQp3jdIvY3TkTPOuoc+Gu1znHM0t8+tfJGsdwu\\njd9ITXQyi7tAY5gwuuG1nyJedW02Ho95q9WvIzFHPR9PgLXcggf1l/LydwsH3u5D\\nJUzVqtfS2IsAJhmv+A3WpcKdBkfcuWl6v4li0Ps4eiG95ItG2IceAXY2F/bPNMRB\\nlGH2x7jlC1uVsHlwdnzSgMSbHQ8LqP2ZTDDzF7boTZUz7uPH9AVo4XuTpGDOglZ6\\ntT7C6A==\\n-----END CERTIFICATE-----\",\n\"certSignRequest\": null,\n\"issuedAt\": \"2026-01-13T11:27:23.000Z\",\n\"expiryAt\": \"2034-01-11T11:27:23.000Z\",\n\"timestamp\": \"2026-06-22T13:11:05.034Z\"\n},\n\"errors\": null\n}"
+      }
+    },
+    {
+      "name": "To get the Dummy Auth Token.",
+      "request": {
+        "method": "POST",
+        "url": "/v1/authmanager/authenticate/clientidsecretkey"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "access_token": "DUMMY.AUTH.TOKEN",
+          "token_type": "Bearer",
+          "expires_in": 300
+        }
+      }
+    },
+    {
+      "name": "Receive event and notify callback - deactivate",
+      "request": {
+        "method": "POST",
+        "urlPath": "/idrepository/v1/vid/deactivate"
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"id\":\"mosip.vid.deactivate\",\"version\":\"v1\",\"responsetime\":\"2026-10-14T08:15:43.321Z\",\"metadata\":null,\"response\":{\"vidStatus\":\"DEACTIVATED\",\"restoredVid\":null,\"UIN\":null,\"VID\":null},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/idchange/deactivate_id/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=3f131eed8ec085c24badaf9a5dcb1fca8a8bd6218f05f485288bcb87bdb016c4"
+            },
+            "body": "{\"event\":{\"data\":{\"TOKEN\":\"BD8207D2DBFFC0FF6064EF1647002C846B7F3B9B155C7EC01DA1FEF04AAD2649\",\"credentialType\":\"deactivated-vid\",\"id_hash\":\"BB28A8B011094A5E9C946B90AA7B83928A4AD0AB4A1880BE9072947C76A25775\",\"protectionKey\":null,\"expiry_timestamp\": \"2026-10-10T14:05:22.807Z\",\"transaction_limit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5261\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987997\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/DEACTIVATE_ID\"}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - reactivate",
+      "request": {
+        "method": "POST",
+        "urlPath": "/idrepository/v1/vid/reactivate"
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"id\":\"mosip.vid.reactivate\",\"version\":\"v1\",\"responsetime\":\"2026-10-12T12:32:40.002Z\",\"metadata\":null,\"response\":{\"vidStatus\":\"ACTIVE\",\"restoredVid\":null,\"UIN\":null,\"VID\":null},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/idchange/activate_id/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=e1ec9cca6fbdceb5fcdca8925796dd753dec8bfc78cec219c0de67130a5814b7"
+            },
+            "body": "{\"event\":{\"data\":{\"TOKEN\":\"BD8207D2DBFFC0FF6064EF1647002C846B7F3B9B155C7EC01DA1FEF04AAD2649\",\"credentialType\":\"activated-vid\",\"id_hash\":\"BB28A8B011094A5E9C946B90AA7B83928A4AD0AB4A1880BE9072947C76A25775\",\"protectionKey\":null,\"expiry_timestamp\": \"2041-10-10T14:05:22.807Z\",\"transaction_limit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5261\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987997\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/ACTIVATE_ID\"}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - lock - BIO - FINGER",
+      "request": {
+        "method": "POST",
+        "urlPath": "/resident/v1/auth-lock-unlock",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": "$.request.authTypes[?(@.authType == 'bio' && @.authSubType == 'finger' && @.locked == true)]"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"id\": \"mosip.resident.auth.lock.unlock\", \"version\": \"1.0\", \"responsetime\": \"2026-10-15T04:52:44.505Z\", \"metadata\": null, \"response\": {\"status\": \"Success\", \"message\": \"The chosen authentication types have been successfully locked/unlocked.\"}, \"errors\": null}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/authTypeCallback/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=6c7f0b555b95cad2b9ca2e47824f10f0ecf15362b5811575d0652c0737b9b463"
+            },
+            "body": "{\"event\":{\"data\":{\"saltedIdHash\":\"BB28A8B011094A5E9C946B90AA7B83928A4AD0AB4A1880BE9072947C76A25775\",\"tokenId\":\"F5F771199CEA34F49D85BEABF96D3F16683E640A7CB343EF9EB670A199732F33\",\"authTypeStatusList\":[{\"authType\":\"bio\",\"authSubType\":\"finger\",\"locked\":true,\"unlockForSeconds\":null}],\"expiryTimestamp\":\"2026-10-15T18:30:00.000Z\",\"transactionLimit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5261\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987997\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/AUTH_TYPE_STATUS_UPDATE\"}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - unlock - BIO - FINGER",
+      "request": {
+        "method": "POST",
+        "urlPath": "/resident/v1/auth-lock-unlock",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": "$.request.authTypes[?(@.authType == 'bio' && @.authSubType == 'finger' && @.locked == false)]"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"id\": \"mosip.resident.auth.lock.unlock\", \"version\": \"1.0\", \"responsetime\": \"2026-10-15T04:52:44.505Z\", \"metadata\": null, \"response\": {\"status\": \"Success\", \"message\": \"The chosen authentication types have been successfully locked/unlocked.\"}, \"errors\": null}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/authTypeCallback/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=437745717fc535a74d162f37f9f0590d9979130d7c6a45cadc29b3213cec0286"
+            },
+            "body": "{\"event\":{\"data\":{\"saltedIdHash\":\"BB28A8B011094A5E9C946B90AA7B83928A4AD0AB4A1880BE9072947C76A25775\",\"tokenId\":\"F5F771199CEA34F49D85BEABF96D3F16683E640A7CB343EF9EB670A199732F33\",\"authTypeStatusList\":[{\"authType\":\"bio\",\"authSubType\":\"finger\",\"locked\":false,\"unlockForSeconds\":null}],\"expiryTimestamp\":\"2026-10-15T18:30:00.000Z\",\"transactionLimit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5261\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987997\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/AUTH_TYPE_STATUS_UPDATE\"}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - lock - BIO - IRIS",
+      "request": {
+        "method": "POST",
+        "urlPath": "/resident/v1/auth-lock-unlock",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": "$.request.authTypes[?(@.authType == 'bio' && @.authSubType == 'iris' && @.locked == true)]"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"id\": \"mosip.resident.auth.lock.unlock\", \"version\": \"1.0\", \"responsetime\": \"2026-10-15T04:52:44.505Z\", \"metadata\": null, \"response\": {\"status\": \"Success\", \"message\": \"The chosen authentication types have been successfully locked/unlocked.\"}, \"errors\": null}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/authTypeCallback/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=1fdd56823d3d143fe93d7c638b328c81bb665ff6985a68f0bb13fb0721bd77fb"
+            },
+            "body": "{\"event\":{\"data\":{\"saltedIdHash\":\"BB28A8B011094A5E9C946B90AA7B83928A4AD0AB4A1880BE9072947C76A25775\",\"tokenId\":\"F5F771199CEA34F49D85BEABF96D3F16683E640A7CB343EF9EB670A199732F33\",\"authTypeStatusList\":[{\"authType\":\"bio\",\"authSubType\":\"iris\",\"locked\":true,\"unlockForSeconds\":null}],\"expiryTimestamp\":\"2026-10-15T18:30:00.000Z\",\"transactionLimit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5261\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987997\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/AUTH_TYPE_STATUS_UPDATE\"}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - unlock - BIO - IRIS",
+      "request": {
+        "method": "POST",
+        "urlPath": "/resident/v1/auth-lock-unlock",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": "$.request.authTypes[?(@.authType == 'bio' && @.authSubType == 'iris' && @.locked == false)]"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"id\": \"mosip.resident.auth.lock.unlock\", \"version\": \"1.0\", \"responsetime\": \"2026-10-15T04:52:44.505Z\", \"metadata\": null, \"response\": {\"status\": \"Success\", \"message\": \"The chosen authentication types have been successfully locked/unlocked.\"}, \"errors\": null}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/authTypeCallback/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=f35b21d5e3c26719f1d153c694f3127ef3be324de5806b4932d0997fc2a0828c"
+            },
+            "body": "{\"event\":{\"data\":{\"saltedIdHash\":\"BB28A8B011094A5E9C946B90AA7B83928A4AD0AB4A1880BE9072947C76A25775\",\"tokenId\":\"F5F771199CEA34F49D85BEABF96D3F16683E640A7CB343EF9EB670A199732F33\",\"authTypeStatusList\":[{\"authType\":\"bio\",\"authSubType\":\"iris\",\"locked\":false,\"unlockForSeconds\":null}],\"expiryTimestamp\":\"2026-10-15T18:30:00.000Z\",\"transactionLimit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5261\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987997\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/AUTH_TYPE_STATUS_UPDATE\"}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - lock - BIO - FACE",
+      "request": {
+        "method": "POST",
+        "urlPath": "/resident/v1/auth-lock-unlock",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": "$.request.authTypes[?(@.authType == 'bio' && @.authSubType == 'face' && @.locked == true)]"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"id\": \"mosip.resident.auth.lock.unlock\", \"version\": \"1.0\", \"responsetime\": \"2026-10-15T04:52:44.505Z\", \"metadata\": null, \"response\": {\"status\": \"Success\", \"message\": \"The chosen authentication types have been successfully locked/unlocked.\"}, \"errors\": null}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/authTypeCallback/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=6b795fba6e2d4553a7e76387cfca55c543ec1d9f9470d91b27dcafe3067716d2"
+            },
+            "body": "{\"event\":{\"data\":{\"saltedIdHash\":\"BB28A8B011094A5E9C946B90AA7B83928A4AD0AB4A1880BE9072947C76A25775\",\"tokenId\":\"F5F771199CEA34F49D85BEABF96D3F16683E640A7CB343EF9EB670A199732F33\",\"authTypeStatusList\":[{\"authType\":\"bio\",\"authSubType\":\"face\",\"locked\":true,\"unlockForSeconds\":null}],\"expiryTimestamp\":\"2026-10-15T18:30:00.000Z\",\"transactionLimit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5261\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987997\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/AUTH_TYPE_STATUS_UPDATE\"}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - unlock - BIO - FACE",
+      "request": {
+        "method": "POST",
+        "urlPath": "/resident/v1/auth-lock-unlock",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": "$.request.authTypes[?(@.authType == 'bio' && @.authSubType == 'face' && @.locked == false)]"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"id\": \"mosip.resident.auth.lock.unlock\", \"version\": \"1.0\", \"responsetime\": \"2026-10-15T04:52:44.505Z\", \"metadata\": null, \"response\": {\"status\": \"Success\", \"message\": \"The chosen authentication types have been successfully locked/unlocked.\"}, \"errors\": null}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/authTypeCallback/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=3f891c1b1ac8a1790220c21de108aee04001b024314863cce9fb811222d2a285"
+            },
+            "body": "{\"event\":{\"data\":{\"saltedIdHash\":\"BB28A8B011094A5E9C946B90AA7B83928A4AD0AB4A1880BE9072947C76A25775\",\"tokenId\":\"F5F771199CEA34F49D85BEABF96D3F16683E640A7CB343EF9EB670A199732F33\",\"authTypeStatusList\":[{\"authType\":\"bio\",\"authSubType\":\"face\",\"locked\":false,\"unlockForSeconds\":null}],\"expiryTimestamp\":\"2026-10-15T18:30:00.000Z\",\"transactionLimit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5261\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987997\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/AUTH_TYPE_STATUS_UPDATE\"}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - lock - Demo",
+      "request": {
+        "method": "POST",
+        "urlPath": "/resident/v1/auth-lock-unlock",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": "$.request.authTypes[?(@.authType == 'Demo' && @.locked == true)]"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"id\": \"mosip.resident.auth.lock.unlock\", \"version\": \"1.0\", \"responsetime\": \"2026-10-15T04:52:44.505Z\", \"metadata\": null, \"response\": {\"status\": \"Success\", \"message\": \"The chosen authentication types have been successfully locked/unlocked.\"}, \"errors\": null}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/authTypeCallback/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=549e53b715a48859c0dd7acd23bba067dca6cd3a2027a8bd2d58df953c2806da"
+            },
+            "body": "{\"event\":{\"data\":{\"saltedIdHash\":\"BB28A8B011094A5E9C946B90AA7B83928A4AD0AB4A1880BE9072947C76A25775\",\"tokenId\":\"F5F771199CEA34F49D85BEABF96D3F16683E640A7CB343EF9EB670A199732F33\",\"authTypeStatusList\":[{\"authType\":\"Demo\",\"authSubType\":null,\"locked\":true,\"unlockForSeconds\":null}],\"expiryTimestamp\":\"2026-10-15T18:30:00.000Z\",\"transactionLimit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5261\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987997\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/AUTH_TYPE_STATUS_UPDATE\"}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - unlock - Demo",
+      "request": {
+        "method": "POST",
+        "urlPath": "/resident/v1/auth-lock-unlock",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": "$.request.authTypes[?(@.authType == 'Demo' && @.locked == false)]"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"id\": \"mosip.resident.auth.lock.unlock\", \"version\": \"1.0\", \"responsetime\": \"2026-10-15T04:52:44.505Z\", \"metadata\": null, \"response\": {\"status\": \"Success\", \"message\": \"The chosen authentication types have been successfully locked/unlocked.\"}, \"errors\": null}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/authTypeCallback/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=e63c77b3e1dd62327ebcaeb3da7445279a32c241d23f8630f2c6093ed329b3dd"
+            },
+            "body": "{\"event\":{\"data\":{\"saltedIdHash\":\"BB28A8B011094A5E9C946B90AA7B83928A4AD0AB4A1880BE9072947C76A25775\",\"tokenId\":\"F5F771199CEA34F49D85BEABF96D3F16683E640A7CB343EF9EB670A199732F33\",\"authTypeStatusList\":[{\"authType\":\"Demo\",\"authSubType\":null,\"locked\":false,\"unlockForSeconds\":null}],\"expiryTimestamp\":\"2026-10-15T18:30:00.000Z\",\"transactionLimit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5261\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987997\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/AUTH_TYPE_STATUS_UPDATE\"}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - lock - OTP - SMS",
+      "request": {
+        "method": "POST",
+        "urlPath": "/resident/v1/auth-lock-unlock",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": "$.request.authTypes[?(@.authType == 'otp' && @.authSubType == 'sms' && @.locked == true)]"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"id\": \"mosip.resident.auth.lock.unlock\", \"version\": \"1.0\", \"responsetime\": \"2026-10-15T04:52:44.505Z\", \"metadata\": null, \"response\": {\"status\": \"Success\", \"message\": \"The chosen authentication types have been successfully locked/unlocked.\"}, \"errors\": null}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/authTypeCallback/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=d158fdd5e19e5ca1d6640ae4b9493cd002bbf0ac7efda7b0361e7a9a2dbe3668"
+            },
+            "body": "{\"event\":{\"data\":{\"saltedIdHash\":\"BB28A8B011094A5E9C946B90AA7B83928A4AD0AB4A1880BE9072947C76A25775\",\"tokenId\":\"F5F771199CEA34F49D85BEABF96D3F16683E640A7CB343EF9EB670A199732F33\",\"authTypeStatusList\":[{\"authType\":\"otp\",\"authSubType\":\"sms\",\"locked\":true,\"unlockForSeconds\":null}],\"expiryTimestamp\":\"2026-10-15T18:30:00.000Z\",\"transactionLimit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5261\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987997\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/AUTH_TYPE_STATUS_UPDATE\"}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - unlock - OTP - SMS",
+      "request": {
+        "method": "POST",
+        "urlPath": "/resident/v1/auth-lock-unlock",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": "$.request.authTypes[?(@.authType == 'otp' && @.authSubType == 'sms' && @.locked == false)]"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"id\": \"mosip.resident.auth.lock.unlock\", \"version\": \"1.0\", \"responsetime\": \"2026-10-15T04:52:44.505Z\", \"metadata\": null, \"response\": {\"status\": \"Success\", \"message\": \"The chosen authentication types have been successfully locked/unlocked.\"}, \"errors\": null}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/authTypeCallback/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=b88226f2179eaed2983116260dc62afac3006ee2429a36cbd94bffb5a1d53f56"
+            },
+            "body": "{\"event\":{\"data\":{\"saltedIdHash\":\"BB28A8B011094A5E9C946B90AA7B83928A4AD0AB4A1880BE9072947C76A25775\",\"tokenId\":\"F5F771199CEA34F49D85BEABF96D3F16683E640A7CB343EF9EB670A199732F33\",\"authTypeStatusList\":[{\"authType\":\"otp\",\"authSubType\":\"sms\",\"locked\":false,\"unlockForSeconds\":null}],\"expiryTimestamp\":\"2026-10-15T18:30:00.000Z\",\"transactionLimit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5261\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987997\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/AUTH_TYPE_STATUS_UPDATE\"}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - lock - OTP - EMAIL",
+      "request": {
+        "method": "POST",
+        "urlPath": "/resident/v1/auth-lock-unlock",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": "$.request.authTypes[?(@.authType == 'otp' && @.authSubType == 'email' && @.locked == true)]"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"id\": \"mosip.resident.auth.lock.unlock\", \"version\": \"1.0\", \"responsetime\": \"2026-10-15T04:52:44.505Z\", \"metadata\": null, \"response\": {\"status\": \"Success\", \"message\": \"The chosen authentication types have been successfully locked/unlocked.\"}, \"errors\": null}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/authTypeCallback/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=a68d25005589df4977cf9a3db96043c9eba05e4027411e5531102724bc249241"
+            },
+            "body": "{\"event\":{\"data\":{\"saltedIdHash\":\"BB28A8B011094A5E9C946B90AA7B83928A4AD0AB4A1880BE9072947C76A25775\",\"tokenId\":\"F5F771199CEA34F49D85BEABF96D3F16683E640A7CB343EF9EB670A199732F33\",\"authTypeStatusList\":[{\"authType\":\"otp\",\"authSubType\":\"email\",\"locked\":true,\"unlockForSeconds\":null}],\"expiryTimestamp\":\"2026-10-15T18:30:00.000Z\",\"transactionLimit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5261\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987997\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/AUTH_TYPE_STATUS_UPDATE\"}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - unlock - OTP - EMAIL",
+      "request": {
+        "method": "POST",
+        "urlPath": "/resident/v1/auth-lock-unlock",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": "$.request.authTypes[?(@.authType == 'otp' && @.authSubType == 'email' && @.locked == false)]"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"id\": \"mosip.resident.auth.lock.unlock\", \"version\": \"1.0\", \"responsetime\": \"2026-10-15T04:52:44.505Z\", \"metadata\": null, \"response\": {\"status\": \"Success\", \"message\": \"The chosen authentication types have been successfully locked/unlocked.\"}, \"errors\": null}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/authTypeCallback/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=43b80033ac54d08a3ac9a79ce65fd0094c70bbd8d1470e5035cf06844d385bc5"
+            },
+            "body": "{\"event\":{\"data\":{\"saltedIdHash\":\"BB28A8B011094A5E9C946B90AA7B83928A4AD0AB4A1880BE9072947C76A25775\",\"tokenId\":\"F5F771199CEA34F49D85BEABF96D3F16683E640A7CB343EF9EB670A199732F33\",\"authTypeStatusList\":[{\"authType\":\"otp\",\"authSubType\":\"email\",\"locked\":false,\"unlockForSeconds\":null}],\"expiryTimestamp\":\"2026-10-15T18:30:00.000Z\",\"transactionLimit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5261\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987997\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/AUTH_TYPE_STATUS_UPDATE\"}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - Activated - UIN",
+      "request": {
+        "method": "PATCH",
+        "urlPath": "/idrepository/v1/identity/",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.status == 'ACTIVATED' && @.identity.UIN == '8354720784')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"id\":\"mosip.id.update\",\"version\":\"v1\",\"responsetime\":\"2026-09-20T20:10:33.106Z\",\"response\":{\"status\":\"ACTIVATED\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+          {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/idchange/activate_id/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=babc763661e26b2c3cd3e2da8adf4a7749240ede3cce9008c38ea29f99a45acf"
+            },
+            "body": "{\"event\":{\"data\":{\"TOKEN\":\"F5F771199CEA34F49D85BEABF96D3F16683E640A7CB343EF9EB670A199732F33\",\"credentialType\":\"activated-uin\",\"id_hash\":\"49C34FD7125282EBD140AB0329B6B45E29CE23ED9F9D9316306FF5AE0734806B\",\"protectionKey\":null,\"expiry_timestamp\":\"2041-10-10T14:05:22.807Z\",\"transaction_limit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5261\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987997\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/ACTIVATE_ID\"}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - deactivated - UIN",
+      "request": {
+        "method": "PATCH",
+        "urlPath": "/idrepository/v1/identity/",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.status == 'DEACTIVATED' && @.identity.UIN == '8354720784')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"id\":\"mosip.id.update\",\"version\":\"v1\",\"responsetime\":\"2026-09-20T20:10:33.106Z\",\"response\":{\"status\":\"DEACTIVATED\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/idchange/deactivate_id/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=6916162cd41cbcfa8f8b078ee613848264994428e0ae05544a70f7e2fd7c0670"
+            },
+            "body": "{\"event\":{\"data\":{\"TOKEN\":\"F5F771199CEA34F49D85BEABF96D3F16683E640A7CB343EF9EB670A199732F33\",\"credentialType\":\"deactivated-uin\",\"id_hash\":\"49C34FD7125282EBD140AB0329B6B45E29CE23ED9F9D9316306FF5AE0734806B\",\"protectionKey\":null,\"expiry_timestamp\":\"2026-10-10T14:05:22.807Z\",\"transaction_limit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5261\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987997\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/DEACTIVATE_ID\"}"
+          }
+        },
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/idchange/deactivate_id/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=955cdacee19d90d1282157f4485a88c597c711d2f1d7933a37eef38abe67d5cf"
+            },
+            "body": "{\"event\":{\"data\":{\"TOKEN\":\"F5F771199CEA34F49D85BEABF96D3F16683E640A7CB343EF9EB670A199732F33\",\"credentialType\":\"deactivated-vid\",\"id_hash\":\"BB28A8B011094A5E9C946B90AA7B83928A4AD0AB4A1880BE9072947C76A25775\",\"protectionKey\":null,\"expiry_timestamp\":\"2026-10-10T14:05:22.807Z\",\"transaction_limit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5461\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987987\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/DEACTIVATE_ID\"}"
+          }
+        },
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/idchange/deactivate_id/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=aa74d096371eef74335fa5563b3cfa3ee001d6733d52f0a404f15fcc246221bd"
+            },
+            "body": "{\"event\":{\"data\":{\"TOKEN\":\"F5F771199CEA34F49D85BEABF96D3F16683E640A7CB343EF9EB670A199732F33\",\"credentialType\":\"deactivated-vid\",\"id_hash\":\"AEFCC60B30274854C7E82A0FFEA9D9B6BBBF0CBE420769D2F1F4258BF79560B9\",\"protectionKey\":null,\"expiry_timestamp\":\"2026-10-10T14:05:22.807Z\",\"transaction_limit\":null},\"id\":\"22132f67-2430-4354-95ac-e738e40e5661\",\"timestamp\":\"2026-10-13T14:05:22.808Z\",\"transactionId\":\"87103fcd-755c-4424-9615-d5281b987897\",\"type\":{\"name\":\"mosip\",\"namespace\":\"mosip\"}},\"publishedOn\":\"2026-10-13T14:05:22.808Z\",\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/DEACTIVATE_ID\"}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - Revoke - VID",
+      "request": {
+        "method": "PATCH",
+        "urlPathPattern": "/resident/v1/vid/[0-9]+",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.vidStatus == 'REVOKED')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"id\":\"mosip.resident.vidstatus\",\"version\":\"v1\",\"responsetime\":\"2026-09-20T20:22:38.341Z\",\"response\":{\"message\":\"Notification has been sent to the provided contact detail(s)\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+          {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/idchange/remove_id/mpartner-default-auth",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=c2b3758ca659c223c4e7155a6ab95804cd5bee396bd844c51391ea7a79aa5535"
+            },
+            "body": "{\"publisher\":\"ID_REPO\",\"topic\":\"mpartner-default-auth/REMOVE_ID\",\"publishedOn\":\"2026-10-15T10:21:34.512Z\",\"event\":{\"id\":\"6f1c0a52-3a0e-4c58-9b0a-7d6a1d2f9e11\",\"transactionId\":\"\",\"timestamp\":\"2026-10-15T10:21:34.512Z\",\"type\":{\"namespace\":\"mosip\",\"name\":\"ida\"},\"data\":{\"id_hash\":\"AEFCC60B30274854C7E82A0FFEA9D9B6BBBF0CBE420769D2F1F4258BF79560B9\",\"expiry_timestamp\":\"2026-10-15T10:21:34.512Z\",\"transaction_limit\":null}}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - Hotlist - UIN",
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/hotlist/block",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.id == '8724928329')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"responsetime\":\"2026-09-20T21:09:30.671Z\",\"response\":{\"id\":\"8724928329\",\"status\":\"BLOCKED\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/hotlist",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=9d9f2c833f6f887ab5637f6c1652b0dad2346803a9fad8df050b2c82f19de94e"
+            },
+            "body": "{\"publisher\":\"HotList\",\"topic\":\"MOSIP_HOTLIST\",\"publishedOn\":\"2026-10-15T10:21:34.512Z\",\"event\":{\"transactionId\":\"\",\"timestamp\":\"2026-10-15T10:21:34.512Z\",\"type\":{\"namespace\":\"mosip\",\"name\":\"ida\"},\"data\":{\"id\":\"3B6779D6FDE57D68AC0F2EAD9E1EC60CE0E7C4F51EB34B6E102E36ECD4DF9626\",\"idType\":\"UIN\",\"status\":\"BLOCKED\",\"id_hash\":\"A584501AAC50D2922BE859BC927913D8D4FAE5BD31F09DF87E0B848EDFA1CD21\",\"expiry_timestamp\":\"2026-10-15T10:21:34.512Z\",\"transaction_limit\":null}}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - Hotlist - VID",
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/hotlist/block",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.id == '8564539580423608')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"responsetime\":\"2026-09-20T21:09:30.671Z\",\"response\":{\"id\":\"8564539580423608\",\"status\":\"BLOCKED\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/hotlist",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=50fe9865ed4cc637796132a0eeb93843e08fd6d5c9c2ad75aa32c96bf35c4fb4"
+            },
+            "body": "{\"publisher\":\"HotList\",\"topic\":\"MOSIP_HOTLIST\",\"publishedOn\":\"2026-10-15T10:21:34.512Z\",\"event\":{\"transactionId\":\"\",\"timestamp\":\"2026-10-15T10:21:34.512Z\",\"type\":{\"namespace\":\"mosip\",\"name\":\"ida\"},\"data\":{\"id\":\"98F132CA51D90B3DAA492164F3769392E54DC50F5732F737A437E77051E96CD6\",\"idType\":\"VID\",\"status\":\"BLOCKED\",\"id_hash\":\"DB2099ADA957AD694C41861622D375E0354E232033C006BFF208D8CA629A3A0C\",\"expiry_timestamp\":\"2026-10-15T10:21:34.512Z\",\"transaction_limit\":null}}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - Hotlist - UIN",
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/hotlist/unblock",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.id == '8724928329')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"responsetime\":\"2026-09-20T21:09:30.671Z\",\"response\":{\"id\":\"8724928329\",\"status\":\"UNBLOCKED\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/hotlist",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=4221127a7cccb83ccfbbd15028808a695f2dd6c8c2c5514cd21691b838f8eb8e"
+            },
+            "body": "{\"publisher\":\"HotList\",\"topic\":\"MOSIP_HOTLIST\",\"publishedOn\":\"2026-10-15T10:21:34.512Z\",\"event\":{\"transactionId\":\"\",\"timestamp\":\"2026-10-15T10:21:34.512Z\",\"type\":{\"namespace\":\"mosip\",\"name\":\"ida\"},\"data\":{\"id\":\"3B6779D6FDE57D68AC0F2EAD9E1EC60CE0E7C4F51EB34B6E102E36ECD4DF9626\",\"idType\":\"UIN\",\"status\":\"UNBLOCKED\",\"id_hash\":\"A584501AAC50D2922BE859BC927913D8D4FAE5BD31F09DF87E0B848EDFA1CD21\",\"expiry_timestamp\":\"2026-10-15T10:21:34.512Z\",\"transaction_limit\":null}}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - Hotlist - VID",
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/hotlist/unblock",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.id == '8564539580423608')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"responsetime\":\"2026-09-20T21:09:30.671Z\",\"response\":{\"id\":\"8564539580423608\",\"status\":\"UNBLOCKED\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/hotlist",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=5d5d4e185dbcaa6ad79c467b494fb259049a833be98909afb232879dd8663b27"
+            },
+            "body": "{\"publisher\":\"HotList\",\"topic\":\"MOSIP_HOTLIST\",\"publishedOn\":\"2026-10-15T10:21:34.512Z\",\"event\":{\"transactionId\":\"\",\"timestamp\":\"2026-10-15T10:21:34.512Z\",\"type\":{\"namespace\":\"mosip\",\"name\":\"ida\"},\"data\":{\"id\":\"98F132CA51D90B3DAA492164F3769392E54DC50F5732F737A437E77051E96CD6\",\"idType\":\"VID\",\"status\":\"UNBLOCKED\",\"id_hash\":\"DB2099ADA957AD694C41861622D375E0354E232033C006BFF208D8CA629A3A0C\",\"expiry_timestamp\":\"2026-10-15T10:21:34.512Z\",\"transaction_limit\":null}}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - Hotlist - PARTNERID",
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/hotlist/block",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.id == 'auth_v1z0816154432')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"responsetime\":\"2026-09-20T21:09:30.671Z\",\"response\":{\"id\":\"auth_v1z0816154432\",\"status\":\"BLOCKED\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/hotlist",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=5d0917bec8bac124456a963c23eaf96dc25ae8c7df71451a77ed488470ed054d"
+            },
+            "body": "{\"publisher\":\"HotList\",\"topic\":\"MOSIP_HOTLIST\",\"publishedOn\":\"2026-10-15T10:21:34.512Z\",\"event\":{\"transactionId\":\"\",\"timestamp\":\"2026-10-15T10:21:34.512Z\",\"type\":{\"namespace\":\"mosip\",\"name\":\"ida\"},\"data\":{\"id\":\"6656F8B5AD9F4BB915FC799B011BB8F9E023176509B553695BF963E82CFF2E0C\",\"idType\":\"PARTNER_ID\",\"status\":\"BLOCKED\",\"id_hash\":null,\"expiry_timestamp\":\"2026-10-15T10:21:34.512Z\",\"transaction_limit\":null}}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - Hotlist - PARTNERID",
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/hotlist/unblock",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.id == 'auth_v1z0816154432')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"responsetime\":\"2026-09-20T21:09:30.671Z\",\"response\":{\"id\":\"auth_v1z0816154432\",\"status\":\"UNBLOCKED\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/hotlist",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=97ed3fc898bb9bdf07feb8f75c74c97ad00c69209826f075d3b73d3aeb84a86f"
+            },
+            "body": "{\"publisher\":\"HotList\",\"topic\":\"MOSIP_HOTLIST\",\"publishedOn\":\"2026-10-15T10:21:34.512Z\",\"event\":{\"transactionId\":\"\",\"timestamp\":\"2026-10-15T10:21:34.512Z\",\"type\":{\"namespace\":\"mosip\",\"name\":\"ida\"},\"data\":{\"id\":\"6656F8B5AD9F4BB915FC799B011BB8F9E023176509B553695BF963E82CFF2E0C\",\"idType\":\"PARTNER_ID\",\"status\":\"UNBLOCKED\",\"id_hash\":null,\"expiry_timestamp\":\"2026-10-15T10:21:34.512Z\",\"transaction_limit\":null}}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - Hotlist - MISP",
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/hotlist/block",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.id == 'vM1BA8RosNt3kemNGpsneYgcelZwNmsOoKJQgMm92DltqtJh4p')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"responsetime\":\"2026-09-20T21:09:30.671Z\",\"response\":{\"id\":\"vM1BA8RosNt3kemNGpsneYgcelZwNmsOoKJQgMm92DltqtJh4p\",\"status\":\"BLOCKED\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/hotlist",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=49660a74cfcf3aef4dd41cb0fa2a8fe6b43a27b2540d4e03e259bd8ba1269f88"
+            },
+            "body": "{\"publisher\":\"HotList\",\"topic\":\"MOSIP_HOTLIST\",\"publishedOn\":\"2026-10-15T10:21:34.512Z\",\"event\":{\"transactionId\":\"\",\"timestamp\":\"2026-10-15T10:21:34.512Z\",\"type\":{\"namespace\":\"mosip\",\"name\":\"ida\"},\"data\":{\"id\":\"F33BC718C5618AF0428D6F4EC5AFDFC205CCF23000F915F265E11776DF4B6DFA\",\"idType\":\"PARTNER_ID\",\"status\":\"BLOCKED\",\"id_hash\":null,\"expiry_timestamp\":\"2026-10-15T10:21:34.512Z\",\"transaction_limit\":null}}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - Hotlist - MISP",
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/hotlist/unblock",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.id == 'vM1BA8RosNt3kemNGpsneYgcelZwNmsOoKJQgMm92DltqtJh4p')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"responsetime\":\"2026-09-20T21:09:30.671Z\",\"response\":{\"id\":\"vM1BA8RosNt3kemNGpsneYgcelZwNmsOoKJQgMm92DltqtJh4p\",\"status\":\"UNBLOCKED\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/hotlist",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=d4e6c4f8c5b3100ee947f0e6e5e3a5f0cbf4658dfe01fa52609f53f3abd1817e"
+            },
+            "body": "{\"publisher\":\"HotList\",\"topic\":\"MOSIP_HOTLIST\",\"publishedOn\":\"2026-10-15T10:21:34.512Z\",\"event\":{\"transactionId\":\"\",\"timestamp\":\"2026-10-15T10:21:34.512Z\",\"type\":{\"namespace\":\"mosip\",\"name\":\"ida\"},\"data\":{\"id\":\"F33BC718C5618AF0428D6F4EC5AFDFC205CCF23000F915F265E11776DF4B6DFA\",\"idType\":\"PARTNER_ID\",\"status\":\"UNBLOCKED\",\"id_hash\":null,\"expiry_timestamp\":\"2026-10-15T10:21:34.512Z\",\"transaction_limit\":null}}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - Hotlist - API Key",
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/hotlist/block",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.id == '198833')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"responsetime\":\"2026-09-20T21:09:30.671Z\",\"response\":{\"id\":\"198833\",\"status\":\"BLOCKED\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/hotlist",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=df22eda7591e947c639656dbc0cf1a729f40a4f32332a12eaab9da87b21b85ba"
+            },
+            "body": "{\"publisher\":\"HotList\",\"topic\":\"MOSIP_HOTLIST\",\"publishedOn\":\"2026-10-15T10:21:34.512Z\",\"event\":{\"transactionId\":\"\",\"timestamp\":\"2026-10-15T10:21:34.512Z\",\"type\":{\"namespace\":\"mosip\",\"name\":\"ida\"},\"data\":{\"id\":\"CAEB479ED6FEC12DFC5734F606E77599B462868973667C684B1A25FF08DCDDA2\",\"idType\":\"PARTNER_ID\",\"status\":\"BLOCKED\",\"id_hash\":null,\"expiry_timestamp\":\"2026-10-15T10:21:34.512Z\",\"transaction_limit\":null}}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - Hotlist - API Key",
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/hotlist/unblock",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.id == '198833')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"responsetime\":\"2026-09-20T21:09:30.671Z\",\"response\":{\"id\":\"198833\",\"status\":\"UNBLOCKED\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/hotlist",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=15762b50b02afadb37bd0064aa9a7aff0a22a4e63b59c010b49b75e6b3515804"
+            },
+            "body": "{\"publisher\":\"HotList\",\"topic\":\"MOSIP_HOTLIST\",\"publishedOn\":\"2026-10-15T10:21:34.512Z\",\"event\":{\"transactionId\":\"\",\"timestamp\":\"2026-10-15T10:21:34.512Z\",\"type\":{\"namespace\":\"mosip\",\"name\":\"ida\"},\"data\":{\"id\":\"CAEB479ED6FEC12DFC5734F606E77599B462868973667C684B1A25FF08DCDDA2\",\"idType\":\"PARTNER_ID\",\"status\":\"UNBLOCKED\",\"id_hash\":null,\"expiry_timestamp\":\"2026-10-15T10:21:34.512Z\",\"transaction_limit\":null}}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - Hotlist - Device Provided",
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/hotlist/block",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.id == 'MOSIPMOSIP.PROXY.SBI')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"responsetime\":\"2026-09-20T21:09:30.671Z\",\"response\":{\"id\":\"MOSIPMOSIP.PROXY.SBI\",\"status\":\"BLOCKED\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/hotlist",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=d24d83f45a002ab048b4623a67946776ea2ad5b4e46018ede70fdd70df7a7eac"
+            },
+            "body": "{\"publisher\":\"HotList\",\"topic\":\"MOSIP_HOTLIST\",\"publishedOn\":\"2026-10-15T10:21:34.512Z\",\"event\":{\"transactionId\":\"\",\"timestamp\":\"2026-10-15T10:21:34.512Z\",\"type\":{\"namespace\":\"mosip\",\"name\":\"ida\"},\"data\":{\"id\":\"ED95B155210C39B5BA6B5609789C427CCE53E271975A73FE5E3592F9C832B44F\",\"idType\":\"DEVICE_PROVIDER\",\"status\":\"BLOCKED\",\"id_hash\":null,\"expiry_timestamp\":\"2026-10-15T10:21:34.512Z\",\"transaction_limit\":null}}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - Hotlist - Device Provider",
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/hotlist/unblock",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.id == 'MOSIPMOSIP.PROXY.SBI')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"responsetime\":\"2026-09-20T21:09:30.671Z\",\"response\":{\"id\":\"MOSIPMOSIP.PROXY.SBI\",\"status\":\"UNBLOCKED\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/hotlist",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=ec10e877589c436fc7d6ecda8ce2de5e8f0c765bd98f0b993e75f80350c2c7cf"
+            },
+            "body": "{\"publisher\":\"HotList\",\"topic\":\"MOSIP_HOTLIST\",\"publishedOn\":\"2026-10-15T10:21:34.512Z\",\"event\":{\"transactionId\":\"\",\"timestamp\":\"2026-10-15T10:21:34.512Z\",\"type\":{\"namespace\":\"mosip\",\"name\":\"ida\"},\"data\":{\"id\":\"ED95B155210C39B5BA6B5609789C427CCE53E271975A73FE5E3592F9C832B44F\",\"idType\":\"DEVICE_PROVIDER\",\"status\":\"UNBLOCKED\",\"id_hash\":null,\"expiry_timestamp\":\"2026-10-15T10:21:34.512Z\",\"transaction_limit\":null}}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - Hotlist - Device",
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/hotlist/block",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.id == '1234567990MOSIPSINGLE01')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"responsetime\":\"2026-09-20T21:09:30.671Z\",\"response\":{\"id\":\"1234567990MOSIPSINGLE01\",\"status\":\"BLOCKED\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/hotlist",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=83b6f9de7d24011f0a98c0ad6faafa8b37ab27854c5d8fc5ce4e0446bd8bdc0c"
+            },
+            "body": "{\"publisher\":\"HotList\",\"topic\":\"MOSIP_HOTLIST\",\"publishedOn\":\"2026-10-15T10:21:34.512Z\",\"event\":{\"transactionId\":\"\",\"timestamp\":\"2026-10-15T10:21:34.512Z\",\"type\":{\"namespace\":\"mosip\",\"name\":\"ida\"},\"data\":{\"id\":\"46C9322AC55CF4785E203793C1C05BB516E1D55B3EAC17509D11651A6C40A72C\",\"idType\":\"DEVICE\",\"status\":\"BLOCKED\",\"id_hash\":null,\"expiry_timestamp\":\"2026-10-15T10:21:34.512Z\",\"transaction_limit\":null}}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receive event and notify callback - Hotlist - Device",
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/hotlist/unblock",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.request[?(@.id == '1234567990MOSIPSINGLE01')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"responsetime\":\"2026-09-20T21:09:30.671Z\",\"response\":{\"id\":\"1234567990MOSIPSINGLE01\",\"status\":\"UNBLOCKED\"},\"errors\":[]}"
+      },
+      "serveEventListeners": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8090/idauthentication/v1/internal/callback/hotlist",
+            "headers": {
+              "Content-Type": "application/json",
+              "accept": "application/json",
+              "x-hub-signature": "SHA256=417fa5fd103f933fde6554cfca95f36f159f31c47fdc0f00a09815281f68b329"
+            },
+            "body": "{\"publisher\":\"HotList\",\"topic\":\"MOSIP_HOTLIST\",\"publishedOn\":\"2026-10-15T10:21:34.512Z\",\"event\":{\"transactionId\":\"\",\"timestamp\":\"2026-10-15T10:21:34.512Z\",\"type\":{\"namespace\":\"mosip\",\"name\":\"ida\"},\"data\":{\"id\":\"46C9322AC55CF4785E203793C1C05BB516E1D55B3EAC17509D11651A6C40A72C\",\"idType\":\"DEVICE\",\"status\":\"UNBLOCKED\",\"id_hash\":null,\"expiry_timestamp\":\"2026-10-15T10:21:34.512Z\",\"transaction_limit\":null}}}"
+          }
+        }
+      ]
     }
   ]
 }

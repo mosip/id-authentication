@@ -3,9 +3,13 @@
  */
 package io.mosip.authentication.service.kyc.facade;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.assertNotNull;
+import org.mockito.quality.Strictness;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.junit.jupiter.MockitoExtension;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -39,21 +43,19 @@ import org.bouncycastle.openssl.jcajce.JcaPEMWriter;
 import org.bouncycastle.x509.X509V3CertificateGenerator;
 import org.jose4j.jws.JsonWebSignature;
 import org.json.simple.JSONObject;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestContext;
-import org.springframework.test.context.junit4.SpringRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -63,10 +65,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.mosip.authentication.common.manager.IdAuthFraudAnalysisEventManager;
 import io.mosip.authentication.common.service.builder.AuthTransactionBuilder;
 import io.mosip.authentication.common.service.entity.AutnTxn;
+import io.mosip.authentication.common.service.entity.KycTokenData;
 import io.mosip.authentication.common.service.facade.AuthFacadeImpl;
+import io.mosip.authentication.common.service.helper.AuditHelper;
+import io.mosip.authentication.common.service.helper.AuthTransactionHelper;
+import io.mosip.authentication.common.service.helper.IdInfoHelper;
+import io.mosip.authentication.common.service.helper.TokenValidationHelper;
 import io.mosip.authentication.common.service.impl.patrner.PartnerServiceImpl;
 import io.mosip.authentication.common.service.integration.TokenIdManager;
 import io.mosip.authentication.common.service.repository.IdaUinHashSaltRepo;
+import io.mosip.authentication.common.service.repository.KycTokenDataRepository;
 import io.mosip.authentication.common.service.transaction.manager.IdAuthSecurityManager;
 import io.mosip.authentication.common.service.util.EnvUtil;
 import io.mosip.authentication.common.service.util.TestObjectWithMetadata;
@@ -78,9 +86,12 @@ import io.mosip.authentication.core.exception.IDDataValidationException;
 import io.mosip.authentication.core.exception.IdAuthenticationBusinessException;
 import io.mosip.authentication.core.exception.IdAuthenticationDaoException;
 import io.mosip.authentication.core.partner.dto.PartnerPolicyResponseDTO;
+import io.mosip.authentication.core.partner.dto.PolicyDTO;
 import io.mosip.authentication.core.spi.id.service.IdService;
 import io.mosip.authentication.core.spi.indauth.service.KycService;
+import io.mosip.authentication.core.spi.indauth.service.VerifiedClaimsService;
 import io.mosip.authentication.core.spi.notification.service.NotificationService;
+import io.mosip.authentication.service.kyc.util.ExchangeDataAttributesUtil;
 import io.mosip.idrepository.core.dto.AuthtypeStatus;
 import reactor.util.function.Tuples;
 
@@ -90,7 +101,8 @@ import javax.security.auth.x500.X500Principal;
  * @author Dinesh Karuppiah.T
  *
  */
-@RunWith(SpringRunner.class)
+@ExtendWith({SpringExtension.class, MockitoExtension.class})
+@MockitoSettings(strictness = Strictness.LENIENT)
 @WebMvcTest
 @ContextConfiguration(classes = { TestContext.class, WebApplicationContext.class})
 @Import(EnvUtil.class)
@@ -105,7 +117,7 @@ public class KycFacadeImplTest {
 	@InjectMocks
 	private IdInfoHelper idInfoHelper;
 
-	@MockBean
+	@MockitoBean
 	private MatchIdentityDataHelper matchIdentityDataHelper;
 
 	@Autowired
@@ -156,6 +168,18 @@ public class KycFacadeImplTest {
 	@Mock
 	private IdAuthFraudAnalysisEventManager fraudEventManager;
 
+	@Mock
+	private KycTokenDataRepository kycTokenDataRepo;
+
+	@Mock
+	private TokenValidationHelper tokenValidationHelper;
+
+	@Mock
+	private ExchangeDataAttributesUtil exchangeDataAttributesUtil;
+
+	@Mock
+	private VerifiedClaimsService verifiedClaimsService;
+
 	@InjectMocks
 	private KeyBindedTokenAuthServiceImpl keyBindedTokenAuthService;
 
@@ -176,29 +200,9 @@ public class KycFacadeImplTest {
 
 	private KeyPair keyPair;
 	private String audienceId = "test-ida-binding";
-	private AuthRequestDTO kycAuthRequestDTO;
-	private AuthResponseDTO authResponseDTO;
+
 
 	@BeforeEach
-	void setUp() {
-		kycAuthRequestDTO = new AuthRequestDTO();
-		kycAuthRequestDTO.setRequestTime("2025-08-12T14:15:00");
-		kycAuthRequestDTO.setTransactionID("txn123");
-
-		authResponseDTO = new AuthResponseDTO();
-		ResponseDTO response = new ResponseDTO();
-		response.setAuthStatus(true);
-		response.setAuthToken("authToken123");
-		authResponseDTO.setResponse(response);
-		authResponseDTO.setResponseTime("2025-08-12T14:16:00");
-		authResponseDTO.setId("id001");
-		authResponseDTO.setTransactionID("txn123");
-		authResponseDTO.setVersion("1.0");
-		authResponseDTO.setErrors(Collections.emptyList());
-	}
-
-
-	@Before
 	public void beforeClass() throws NoSuchAlgorithmException {
 		ReflectionTestUtils.setField(kycFacade, "authFacade", authFacadeImpl);
 		ReflectionTestUtils.setField(kycFacade, "authFacade", authFacadeImpl);
@@ -207,6 +211,10 @@ public class KycFacadeImplTest {
 		ReflectionTestUtils.setField(kycFacade, "mapper", mapper);
 		ReflectionTestUtils.setField(kycFacade, "securityManager", securityManager);
 		ReflectionTestUtils.setField(kycFacade, "partnerService", partnerService);
+		ReflectionTestUtils.setField(kycFacade, "kycTokenDataRepo", kycTokenDataRepo);
+		ReflectionTestUtils.setField(kycFacade, "tokenValidationHelper", tokenValidationHelper);
+		ReflectionTestUtils.setField(kycFacade, "exchangeDataAttributesUtil", exchangeDataAttributesUtil);
+		ReflectionTestUtils.setField(kycFacade, "verifiedClaimsService", verifiedClaimsService);
 		ReflectionTestUtils.setField(authFacadeImpl, "securityManager", securityManager);
 		ReflectionTestUtils.setField(authFacadeImpl, "idInfoHelper", idInfoHelper);
 		ReflectionTestUtils.setField(authFacadeImpl, "env", env);
@@ -232,6 +240,7 @@ public class KycFacadeImplTest {
 		keyPair = gen.generateKeyPair();
 	}
 
+	
 	@Test
 	public void authenticateIndividualTokenTest() throws Exception {
 		String partnerData = "{\"policyId\":\"21\",\"policyName\":\"policy 1635497343191\",\"policyDescription\":\"Auth Policy\",\"policyStatus\":true,\"partnerId\":\"1635497344579\",\"partnerName\":\"1635497344579\",\"certificateData\":\"data\",\"policyExpiresOn\":\"2022-12-11T06:12:52.994Z\",\"apiKeyExpiresOn\":\"2022-12-11T06:12:52.994Z\",\"mispExpiresOn\":\"2022-12-11T06:12:52.994Z\",\"policy\":{\"allowedAuthTypes\":[{\"authType\":\"keybindedtoken\",\"authSubType\":\"wla\",\"mandatory\":true},{\"authType\":\"demo\",\"authSubType\":\"\",\"mandatory\":false},{\"authType\":\"bio\",\"authSubType\":\"FINGER\",\"mandatory\":true},{\"authType\":\"bio\",\"authSubType\":\"IRIS\",\"mandatory\":false},{\"authType\":\"bio\",\"authSubType\":\"FACE\",\"mandatory\":false},{\"authType\":\"kyc\",\"authSubType\":\"\",\"mandatory\":false}],\"allowedKycAttributes\":[{\"attributeName\":\"fullName\",\"required\":true},{\"attributeName\":\"dateOfBirth\",\"required\":true},{\"attributeName\":\"gender\",\"required\":true},{\"attributeName\":\"phone\",\"required\":true},{\"attributeName\":\"email\",\"required\":true},{\"attributeName\":\"addressLine1\",\"required\":true},{\"attributeName\":\"addressLine2\",\"required\":true},{\"attributeName\":\"addressLine3\",\"required\":true},{\"attributeName\":\"location1\",\"required\":true},{\"attributeName\":\"location2\",\"required\":true},{\"attributeName\":\"location3\",\"required\":true},{\"attributeName\":\"postalCode\",\"required\":false},{\"attributeName\":\"photo\",\"required\":true}],\"authTokenType\":\"Partner\"}}";
@@ -444,6 +453,7 @@ public class KycFacadeImplTest {
 	}
 	
 	@Test
+	
 	public void authenticateIndividualTest_kycAttribHasPhoto() throws IdAuthenticationBusinessException, IdAuthenticationDaoException, Exception {
 		String partnerData = "{\"policyId\":\"21\",\"policyName\":\"policy 1635497343191\",\"policyDescription\":\"Auth Policy\",\"policyStatus\":true,\"partnerId\":\"1635497344579\",\"partnerName\":\"1635497344579\",\"certificateData\":\"data\",\"policyExpiresOn\":\"2022-12-11T06:12:52.994Z\",\"apiKeyExpiresOn\":\"2022-12-11T06:12:52.994Z\",\"mispExpiresOn\":\"2022-12-11T06:12:52.994Z\",\"policy\":{\"allowedAuthTypes\":[{\"authType\":\"otp\",\"authSubType\":\"\",\"mandatory\":true},{\"authType\":\"demo\",\"authSubType\":\"\",\"mandatory\":false},{\"authType\":\"bio\",\"authSubType\":\"FINGER\",\"mandatory\":true},{\"authType\":\"bio\",\"authSubType\":\"IRIS\",\"mandatory\":false},{\"authType\":\"bio\",\"authSubType\":\"FACE\",\"mandatory\":false},{\"authType\":\"kyc\",\"authSubType\":\"\",\"mandatory\":false}],\"allowedKycAttributes\":[{\"attributeName\":\"fullName\",\"required\":true},{\"attributeName\":\"dateOfBirth\",\"required\":true},{\"attributeName\":\"gender\",\"required\":true},{\"attributeName\":\"phone\",\"required\":true},{\"attributeName\":\"email\",\"required\":true},{\"attributeName\":\"addressLine1\",\"required\":true},{\"attributeName\":\"addressLine2\",\"required\":true},{\"attributeName\":\"addressLine3\",\"required\":true},{\"attributeName\":\"location1\",\"required\":true},{\"attributeName\":\"location2\",\"required\":true},{\"attributeName\":\"location3\",\"required\":true},{\"attributeName\":\"postalCode\",\"required\":false},{\"attributeName\":\"photo\",\"required\":true}],\"authTokenType\":\"Partner\"}}";
 		PartnerPolicyResponseDTO partnerPolicyResponseDTO = mapper.readValue(partnerData, PartnerPolicyResponseDTO.class);
@@ -546,6 +556,7 @@ public class KycFacadeImplTest {
 	}
 	
 	@Test
+	
 	public void kycAuthenticateIndividualTest() throws IdAuthenticationBusinessException, IdAuthenticationDaoException, Exception {
 		String partnerData = "{\"policyId\":\"21\",\"policyName\":\"policy 1635497343191\",\"policyDescription\":\"Auth Policy\",\"policyStatus\":true,\"partnerId\":\"1635497344579\",\"partnerName\":\"1635497344579\",\"certificateData\":\"data\",\"policyExpiresOn\":\"2022-12-11T06:12:52.994Z\",\"apiKeyExpiresOn\":\"2022-12-11T06:12:52.994Z\",\"mispExpiresOn\":\"2022-12-11T06:12:52.994Z\",\"policy\":{\"allowedAuthTypes\":[{\"authType\":\"otp\",\"authSubType\":\"\",\"mandatory\":true},{\"authType\":\"demo\",\"authSubType\":\"\",\"mandatory\":false},{\"authType\":\"bio\",\"authSubType\":\"FINGER\",\"mandatory\":true},{\"authType\":\"bio\",\"authSubType\":\"IRIS\",\"mandatory\":false},{\"authType\":\"bio\",\"authSubType\":\"FACE\",\"mandatory\":false},{\"authType\":\"kyc\",\"authSubType\":\"\",\"mandatory\":false}],\"allowedKycAttributes\":[{\"attributeName\":\"fullName\",\"required\":true},{\"attributeName\":\"dateOfBirth\",\"required\":true},{\"attributeName\":\"gender\",\"required\":true},{\"attributeName\":\"phone\",\"required\":true},{\"attributeName\":\"email\",\"required\":true},{\"attributeName\":\"addressLine1\",\"required\":true},{\"attributeName\":\"addressLine2\",\"required\":true},{\"attributeName\":\"addressLine3\",\"required\":true},{\"attributeName\":\"location1\",\"required\":true},{\"attributeName\":\"location2\",\"required\":true},{\"attributeName\":\"location3\",\"required\":true},{\"attributeName\":\"postalCode\",\"required\":false},{\"attributeName\":\"photo\",\"required\":true}],\"authTokenType\":\"Partner\"}}";
 		PartnerPolicyResponseDTO partnerPolicyResponseDTO = mapper.readValue(partnerData, PartnerPolicyResponseDTO.class);
@@ -649,6 +660,7 @@ public class KycFacadeImplTest {
 	
 	
 	@Test
+	
 	public void processKycAuthValid() throws IdAuthenticationBusinessException, JsonProcessingException {
 		Map<String, Object> mapData = new HashMap<>();
 		mapData.put("uin", "863537");
@@ -744,6 +756,7 @@ public class KycFacadeImplTest {
 	}
 	
 	@Test
+	
 	public void processKycAuth_EncryptionException() throws IdAuthenticationBusinessException, JsonProcessingException {
 		Map<String, Object> mapData = new HashMap<>();
 		mapData.put("uin", "863537");
@@ -843,8 +856,10 @@ public class KycFacadeImplTest {
 		}
 	}
 
-	@Test(expected = IdAuthenticationBusinessException.class)
+	@Test
+	
 	public void processKycAuthException1() throws IdAuthenticationBusinessException, JsonProcessingException {
+		assertThrows(IdAuthenticationBusinessException.class, () -> {
 		EkycAuthRequestDTO kycAuthRequestDTO = new EkycAuthRequestDTO();
 		Map<String, Object> kycReqMetadata = new HashMap<>();
 		Set<String> langs = new HashSet<>();
@@ -926,6 +941,7 @@ public class KycFacadeImplTest {
 		doThrow(new IDDataValidationException()).when(auditHelper).audit((AuditModules) any(),
 				(AuditEvents) any(), anyString(), (IdType) any(), anyString());
 		kycFacade.processEKycAuth(kycAuthRequestDTO, authResponseDTO, "123456", authResMetadata);
+			});
 	}
 
 	@Test
@@ -951,14 +967,18 @@ public class KycFacadeImplTest {
 		when(kycService.generateAndSaveKycToken(anyString(), anyString(), anyString(), anyString(), anyString(), anyString()))
 				.thenReturn("kyc-token-123");
 		ReflectionTestUtils.setField(kycFacade, "kycService", kycService);
+		IdService<AutnTxn> idService = mock(IdService.class);
+		Map<String, Object> idResDTO = new HashMap<>();
+		when(idService.getIdHash(idResDTO)).thenReturn(idHash);
+		ReflectionTestUtils.setField(kycFacade, "idService", idService);
 
-		Map.Entry<KycAuthResponseDTO, Boolean> result = ReflectionTestUtils.invokeMethod(
-				kycFacade, "doProcessKycAuth", kycAuthRequestDTO, authResponseDTO, partnerId, oidcClientId, idHash);
+		Map.Entry<BaseAuthResponseDTO, Boolean> result = ReflectionTestUtils.invokeMethod(
+				kycFacade, "doProcessKycAuth", kycAuthRequestDTO, authResponseDTO, partnerId, oidcClientId, idResDTO, false);
 
 		assertNotNull(result);
 		assertTrue(result.getValue());
 		assertNotNull(result.getKey());
-		assertEquals("kyc-token-123", result.getKey().getResponse().getKycToken());
+		assertEquals("kyc-token-123", ((KycAuthResponseDTO) result.getKey()).getResponse().getKycToken());
 	}
 
 	@Test
@@ -1000,4 +1020,164 @@ public class KycFacadeImplTest {
 
         }
     }
+
+    @Test
+	public void processKycAuthV2Success() throws Exception {
+		KycAuthRequestDTOV2 request = new KycAuthRequestDTOV2();
+		request.setId("ida");
+		request.setVersion("2.0");
+		request.setTransactionID("transaction-id");
+		request.setIndividualIdType(IdType.UIN.getType());
+		request.setRequestTime("2026-08-05T10:00:00.000+05:30");
+		request.setRequest(new KycRequestDTOV2());
+
+		Map<String, Object> identityData = new HashMap<>();
+		identityData.put("response", Collections.singletonMap("identity", Collections.emptyMap()));
+		Map<String, Object> metadata = new HashMap<>();
+		metadata.put(IdAuthCommonConstants.IDENTITY_DATA, identityData);
+
+		ResponseDTO authResponse = new ResponseDTO();
+		authResponse.setAuthStatus(true);
+		authResponse.setAuthToken("auth-token");
+		AuthResponseDTO authenticationResult = new AuthResponseDTO();
+		authenticationResult.setId("ida");
+		authenticationResult.setVersion("2.0");
+		authenticationResult.setTransactionID("transaction-id");
+		authenticationResult.setResponseTime("2026-08-05T10:00:00.000+05:30");
+		authenticationResult.setResponse(authResponse);
+
+		when(idService.getToken(identityData)).thenReturn(null);
+		when(idService.getIdHash(identityData)).thenReturn("id-hash");
+		when(kycService.generateAndSaveKycToken("id-hash", "auth-token", "oidc-client",
+				request.getRequestTime(), authenticationResult.getResponseTime(), request.getTransactionID()))
+				.thenReturn("kyc-token");
+
+		KycAuthResponseDTOV2 response = kycFacade.processKycAuthV2(
+				request, authenticationResult, "partner-id", "oidc-client", metadata);
+
+		assertEquals(true, response.getResponse().isKycStatus());
+		assertEquals("kyc-token", response.getResponse().getKycToken());
+	}
+
+	@Test
+	public void processKycAuthV2KycTokenGenerationFailure() throws Exception {
+		assertThrows(IdAuthenticationBusinessException.class, () -> {
+		KycAuthRequestDTOV2 request = new KycAuthRequestDTOV2();
+		request.setIndividualIdType(IdType.UIN.getType());
+		request.setTransactionID("transaction-id");
+		request.setRequestTime("2026-08-05T10:00:00.000+05:30");
+		request.setRequest(new KycRequestDTOV2());
+
+		Map<String, Object> identityData = Collections.singletonMap("response",
+				Collections.singletonMap("identity", Collections.emptyMap()));
+		Map<String, Object> metadata = Collections.singletonMap(IdAuthCommonConstants.IDENTITY_DATA, identityData);
+		ResponseDTO authResponse = new ResponseDTO();
+		authResponse.setAuthStatus(true);
+		authResponse.setAuthToken("auth-token");
+		AuthResponseDTO authenticationResult = new AuthResponseDTO();
+		authenticationResult.setResponse(authResponse);
+
+		when(idService.getIdHash(identityData)).thenReturn("id-hash");
+		when(kycService.generateAndSaveKycToken(Mockito.anyString(), Mockito.anyString(), Mockito.anyString(),
+				Mockito.anyString(), Mockito.any(), Mockito.anyString()))
+				.thenThrow(new IdAuthenticationBusinessException());
+
+		kycFacade.processKycAuthV2(request, authenticationResult, "partner-id", "oidc-client", metadata);
+			});
+	}
+
+	@Test
+	public void processKycExchangeV2Success() throws Exception {
+		KycExchangeRequestDTOV2 request = new KycExchangeRequestDTOV2();
+		request.setId("ida");
+		request.setVersion("2.0");
+		request.setTransactionID("transaction-id");
+		request.setIndividualId("5134256294");
+		request.setIndividualIdType(IdType.UIN.getType());
+		request.setKycToken("kyc-token");
+		request.setLocales(new ArrayList<>());
+		request.setUnVerifiedConsentedClaims(Collections.singletonMap("email", null));
+		request.setVerifiedConsentedClaims(Collections.emptyList());
+
+		KycTokenData tokenData = new KycTokenData();
+		tokenData.setPsuToken("psu-token");
+		PolicyDTO policy = new PolicyDTO();
+		PartnerPolicyResponseDTO partnerPolicy = new PartnerPolicyResponseDTO();
+		partnerPolicy.setPolicy(policy);
+		Map<String, Object> identityData = Collections.singletonMap("response",
+				Collections.singletonMap("identity", Collections.emptyMap()));
+
+		when(securityManager.hash(request.getIndividualId())).thenReturn("id-hash");
+		when(tokenValidationHelper.findAndValidateIssuedToken("kyc-token", "oidc-client",
+				"transaction-id", "id-hash")).thenReturn(tokenData);
+		when(partnerService.getPolicyForPartner("partner-id", "oidc-client", Collections.emptyMap()))
+				.thenReturn(Optional.of(partnerPolicy));
+		when(exchangeDataAttributesUtil.getVerifiedClaimsList(Collections.emptyList())).thenReturn(Collections.emptyList());
+		when(exchangeDataAttributesUtil.filterAllowedUserClaims("oidc-client", Collections.singletonList("email")))
+				.thenReturn(Collections.singletonList("email"));
+		when(exchangeDataAttributesUtil.filterByPolicyAllowedAttributes(Mockito.anySet(), Mockito.anyList()))
+				.thenReturn(new HashSet<>());
+		when(idService.processIdType(Mockito.anyString(), Mockito.anyString(), Mockito.anyBoolean(),
+				Mockito.anyBoolean(), Mockito.anySet())).thenReturn(identityData);
+		when(idService.getToken(identityData)).thenReturn(null);
+		when(verifiedClaimsService.buildExchangeVerifiedClaimsData(Mockito.anyString(), Mockito.anyMap(),
+				Mockito.anyList(), Mockito.anyList(), Mockito.anyList(), Mockito.anyString(), Mockito.anyString(),
+				Mockito.eq(request))).thenReturn("encrypted-claims");
+		when(exchangeDataAttributesUtil.getKycExchangeResponseTime(request))
+				.thenReturn("2026-08-05T10:00:00.000+05:30");
+
+		KycExchangeResponseDTO response = kycFacade.processKycExchangeV2(
+				request, "partner-id", "oidc-client", Collections.emptyMap(), new TestObjectWithMetadata());
+
+		assertEquals("encrypted-claims", response.getResponse().getEncryptedKyc());
+	}
+
+	@Test
+	public void processKycExchangeV2RejectsDuplicateClaims() throws Exception {
+		assertThrows(IdAuthenticationBusinessException.class, () -> {
+		KycExchangeRequestDTOV2 request = new KycExchangeRequestDTOV2();
+		request.setIndividualId("5134256294");
+		request.setIndividualIdType(IdType.UIN.getType());
+		request.setTransactionID("transaction-id");
+		request.setKycToken("kyc-token");
+		request.setUnVerifiedConsentedClaims(Collections.singletonMap("email", null));
+		request.setVerifiedConsentedClaims(Collections.singletonList(Collections.emptyMap()));
+
+		KycTokenData tokenData = new KycTokenData();
+		PolicyDTO policy = new PolicyDTO();
+		PartnerPolicyResponseDTO partnerPolicy = new PartnerPolicyResponseDTO();
+		partnerPolicy.setPolicy(policy);
+
+		when(securityManager.hash(request.getIndividualId())).thenReturn("id-hash");
+		when(tokenValidationHelper.findAndValidateIssuedToken("kyc-token", "oidc-client",
+				"transaction-id", "id-hash")).thenReturn(tokenData);
+		when(partnerService.getPolicyForPartner("partner-id", "oidc-client", Collections.emptyMap()))
+				.thenReturn(Optional.of(partnerPolicy));
+		when(exchangeDataAttributesUtil.getVerifiedClaimsList(request.getVerifiedConsentedClaims()))
+				.thenReturn(Collections.singletonList("email"));
+
+		kycFacade.processKycExchangeV2(
+				request, "partner-id", "oidc-client", Collections.emptyMap(), new TestObjectWithMetadata());
+			});
+	}
+
+	@Test
+	public void processKycExchangeV2RejectsMissingPartnerPolicy() throws Exception {
+		assertThrows(IdAuthenticationBusinessException.class, () -> {
+		KycExchangeRequestDTOV2 request = new KycExchangeRequestDTOV2();
+		request.setIndividualId("5134256294");
+		request.setIndividualIdType(IdType.UIN.getType());
+		request.setTransactionID("transaction-id");
+		request.setKycToken("kyc-token");
+
+		when(securityManager.hash(request.getIndividualId())).thenReturn("id-hash");
+		when(tokenValidationHelper.findAndValidateIssuedToken("kyc-token", "oidc-client",
+				"transaction-id", "id-hash")).thenReturn(new KycTokenData());
+		when(partnerService.getPolicyForPartner("partner-id", "oidc-client", Collections.emptyMap()))
+				.thenReturn(Optional.empty());
+
+		kycFacade.processKycExchangeV2(
+				request, "partner-id", "oidc-client", Collections.emptyMap(), new TestObjectWithMetadata());
+			});
+	}
 }
