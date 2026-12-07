@@ -238,14 +238,11 @@ public class IdAuthenticationUtil extends AdminTestUtil {
 		return jsonString;
 	}
 	
-	private static final String YML_DEFAULT_DOB = "1970/07/08";
-	private static final String YML_INFANT_DOB = "2023/09/28";
-	private static final String YML_DRAFT_DOB = "1992/04/15";
-
-	private static final String YML_DEFAULT_NAME = "TEST_FULLNAMEeng";
-	private static final String YML_VARIANT_NAME = "Lisa.GN";
-	private static final String YML_DEFAULT_GENDER = "MLE";
-	private static final java.util.Set<String> YML_DEFAULT_AGES = java.util.Set.of("51", "41");
+	// Ida-local.properties keys listing the demographic values hardcoded in the yml files.
+	private static final String LOCAL_YML_DOB_KEY = "local.yml.dob";
+	private static final String LOCAL_YML_NAME_KEY = "local.yml.name";
+	private static final String LOCAL_YML_GENDER_KEY = "local.yml.gender";
+	private static final String LOCAL_YML_AGES_KEY = "local.yml.ages";
 
 	public static String applyLocalSubstitutions(String json, String individualId) {
 		if (json == null || !IdAuthConfigManager.isLocalRun()) {
@@ -260,7 +257,7 @@ public class IdAuthenticationUtil extends AdminTestUtil {
 
 			String dob = IdAuthConfigManager.getproperty(resolvedId + ".dob");
 			boolean hasDob = dob != null && !dob.isBlank();
-			for (String ymlDob : new String[] { YML_DEFAULT_DOB, YML_INFANT_DOB, YML_DRAFT_DOB }) {
+			for (String ymlDob : localYmlValues(LOCAL_YML_DOB_KEY)) {
 				if (hasDob && result.contains(ymlDob)) {
 					result = result.replace(ymlDob, dob);
 					logger.info("Local dob substitution applied");
@@ -268,26 +265,26 @@ public class IdAuthenticationUtil extends AdminTestUtil {
 			}
 
 			String name = IdAuthConfigManager.getproperty(resolvedId + ".name");
-			if (name != null && !name.isBlank() && result.contains(YML_DEFAULT_NAME)) {
-				result = result.replace(YML_DEFAULT_NAME, name);
-				logger.info("Local name substitution applied");
-			}
-			if (name != null && !name.isBlank() && result.contains(YML_VARIANT_NAME)) {
-				result = result.replace(YML_VARIANT_NAME, name);
-				logger.info("Local name-variant substitution applied");
+			for (String ymlName : localYmlValues(LOCAL_YML_NAME_KEY)) {
+				if (name != null && !name.isBlank() && result.contains(ymlName)) {
+					result = result.replace(ymlName, name);
+					logger.info("Local name substitution applied");
+				}
 			}
 
 			String gender = IdAuthConfigManager.getproperty(resolvedId + ".gender");
-			String quotedGender = "\"" + YML_DEFAULT_GENDER + "\"";
-			if (gender != null && !gender.isBlank() && result.contains(quotedGender)) {
-				result = result.replace(quotedGender, "\"" + gender + "\"");
-				logger.info("Local gender substitution applied");
+			for (String ymlGender : localYmlValues(LOCAL_YML_GENDER_KEY)) {
+				String quotedGender = "\"" + ymlGender + "\"";
+				if (gender != null && !gender.isBlank() && result.contains(quotedGender)) {
+					result = result.replace(quotedGender, "\"" + gender + "\"");
+					logger.info("Local gender substitution applied");
+				}
 			}
 
 			if (hasDob && result.matches("(?s).*\"key\"\\s*:\\s*\"age\".*")) {
 				java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"value\"\\s*:\\s*\"(\\d+)\"")
 						.matcher(result);
-				if (m.find() && YML_DEFAULT_AGES.contains(m.group(1))) {
+				if (m.find() && localYmlValues(LOCAL_YML_AGES_KEY).contains(m.group(1))) {
 					try {
 						String age = String.valueOf(java.time.temporal.ChronoUnit.YEARS.between(
 								java.time.LocalDate.parse(dob, java.time.format.DateTimeFormatter.ofPattern("yyyy/MM/dd")),
@@ -301,6 +298,22 @@ public class IdAuthenticationUtil extends AdminTestUtil {
 			}
 		}
 		return result;
+	}
+
+	// Comma-separated values of an Ida-local.properties key; empty (and logged) when the key is missing.
+	private static List<String> localYmlValues(String key) {
+		String value = IdAuthConfigManager.getproperty(key);
+		if (value == null || value.isBlank()) {
+			logger.warn("Local substitution: " + key + " not set in Ida-local.properties, skipping it");
+			return Collections.emptyList();
+		}
+		List<String> values = new ArrayList<>();
+		for (String v : value.split(",")) {
+			if (!v.isBlank()) {
+				values.add(v.trim());
+			}
+		}
+		return values;
 	}
 
 	/**

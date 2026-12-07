@@ -523,7 +523,10 @@ Why the env-only blocks are reported as ignored locally:
 in `Ida-local.properties` point a test at a seeded UIN / VID instead of the one
 the env prerequisite suite creates, and the `<id>.dob` / `.name` / `.gender`
 entries swap the demographic values the yml files hardcode for the seeded
-identity's own. The deactivated-UIN tests (TC_IDA_DemoAuth_61,
+identity's own. The yml values to look for are listed in the same file
+(`local.yml.dob`, `local.yml.name`, `local.yml.gender`, `local.yml.ages`,
+comma-separated), so a yml change only needs a property update, not a code
+change. The deactivated-UIN tests (TC_IDA_DemoAuth_61,
 TC_IDA_EkycBio_49, TC_IDA_SendOTP_04, TC_IDA_BioAuthDelegatedV2Neg_31) run in
 the `DeactivatedUin*` blocks of the prerequisite suite, while their UIN is
 deactivated (`localIncludeTestCases`), and are left out of their main
