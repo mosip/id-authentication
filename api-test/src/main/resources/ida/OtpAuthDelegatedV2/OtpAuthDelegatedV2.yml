@@ -8,9 +8,9 @@ OtpAuthDelegatedV2:
       inputTemplate: ida/OtpAuthDelegatedV2/OtpAuthDelegatedV2
       outputTemplate: ida/OtpAuthDelegatedV2/OtpAuthDelegatedV2Result
       input: '{
-        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_EMAIL$",
+        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_EMAIL$",
         "requestTime": "$TIMESTAMP$",
-        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
         "transactionId": "$TRANSACTIONID$",
         "individualIdType": "UIN",
         "claimsMetadataRequired": false,
@@ -20,7 +20,7 @@ OtpAuthDelegatedV2:
         "sendOtp":{
     "transactionID": "$TRANSACTIONID$",
     "requestTime": "$TIMESTAMP$",
-    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
     "individualIdType": "UIN",
     "sendOtpReqTemplate": "ida/OtpAuth/sendOtp",
     "sendOtpEndPoint": "/idauthentication/v1/otp/$partnerKeyURL$",
@@ -44,7 +44,7 @@ OtpAuthDelegatedV2:
       input: '{
         "otpChannel": "26363633",
         "requestTime": "$TIMESTAMP$",
-        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
         "transactionId": "$TRANSACTIONID$",
         "individualIdType": "UIN",
         "claimsMetadataRequired": false,
@@ -54,7 +54,7 @@ OtpAuthDelegatedV2:
         "sendOtp":{
     "transactionID": "$TRANSACTIONID$",
     "requestTime": "$TIMESTAMP$",
-    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
     "individualIdType": "UIN",
     "sendOtpReqTemplate": "ida/OtpAuth/sendOtp",
     "sendOtpEndPoint": "/idauthentication/v1/otp/$partnerKeyURL$",
@@ -80,9 +80,9 @@ OtpAuthDelegatedV2:
       inputTemplate: ida/OtpAuthDelegatedV2/OtpAuthDelegatedV2
       outputTemplate: ida/OtpAuthDelegatedV2/OtpAuthDelegatedV2ResultWithClaimsMeta
       input: '{
-        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_EMAIL$",
+        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_EMAIL$",
         "requestTime": "$TIMESTAMP$",
-        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
         "transactionId": "$TRANSACTIONID$",
         "individualIdType": "UIN",
         "claimsMetadataRequired": true,
@@ -92,7 +92,7 @@ OtpAuthDelegatedV2:
         "sendOtp":{
     "transactionID": "$TRANSACTIONID$",
     "requestTime": "$TIMESTAMP$",
-    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
     "individualIdType": "UIN",
     "sendOtpReqTemplate": "ida/OtpAuth/sendOtp",
     "sendOtpEndPoint": "/idauthentication/v1/otp/$partnerKeyURL$",
@@ -117,7 +117,7 @@ OtpAuthDelegatedV2:
       inputTemplate: ida/OtpAuthDelegatedV2/OtpAuthDelegatedV2
       outputTemplate: ida/DelegateError
       input: '{
-        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_EMAIL$",
+        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_EMAIL$",
         "requestTime": "$TIMESTAMP$",
         "individualId": "$REMOVE$",
         "transactionId": "$TRANSACTIONID$",
@@ -129,7 +129,7 @@ OtpAuthDelegatedV2:
         "sendOtp":{
     "transactionID": "$TRANSACTIONID$",
     "requestTime": "$TIMESTAMP$",
-    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
     "individualIdType": "UIN",
     "sendOtpReqTemplate": "ida/OtpAuth/sendOtp",
     "sendOtpEndPoint": "/idauthentication/v1/otp/$partnerKeyURL$",
@@ -155,9 +155,9 @@ OtpAuthDelegatedV2:
       inputTemplate: ida/OtpAuthDelegatedV2/OtpAuthDelegatedV2
       outputTemplate: ida/OtpAuthDelegatedV2/OtpAuthDelegatedV2Result
       input: '{
-        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_EMAIL$",
+        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_EMAIL$",
         "requestTime": "$TIMESTAMP$",
-        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
         "transactionId": "$TRANSACTIONID$",
         "individualIdType": "$REMOVE$",
         "claimsMetadataRequired": false,
@@ -167,7 +167,7 @@ OtpAuthDelegatedV2:
         "sendOtp":{
     "transactionID": "$TRANSACTIONID$",
     "requestTime": "$TIMESTAMP$",
-    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
     "individualIdType": "UIN",
     "sendOtpReqTemplate": "ida/OtpAuth/sendOtp",
     "sendOtpEndPoint": "/idauthentication/v1/otp/$partnerKeyURL$",
@@ -191,9 +191,9 @@ OtpAuthDelegatedV2:
       inputTemplate: ida/OtpAuthDelegatedV2/OtpAuthDelegatedV2
       outputTemplate: ida/DelegateError
       input: '{
-        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_EMAIL$",
+        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_EMAIL$",
         "requestTime": "$TIMESTAMP$",
-        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
         "transactionId": "$REMOVE$",
         "individualIdType": "UIN",
         "claimsMetadataRequired": false,
@@ -203,7 +203,7 @@ OtpAuthDelegatedV2:
         "sendOtp":{
     "transactionID": "$TRANSACTIONID$",
     "requestTime": "$TIMESTAMP$",
-    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
     "individualIdType": "UIN",
     "sendOtpReqTemplate": "ida/OtpAuth/sendOtp",
     "sendOtpEndPoint": "/idauthentication/v1/otp/$partnerKeyURL$",
@@ -229,9 +229,9 @@ OtpAuthDelegatedV2:
       inputTemplate: ida/OtpAuthDelegatedV2/OtpAuthDelegatedV2
       outputTemplate: ida/DelegateError
       input: '{
-        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_EMAIL$",
+        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_EMAIL$",
         "requestTime": "$REMOVE$",
-        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
         "transactionId": "$TRANSACTIONID$",
         "individualIdType": "UIN",
         "claimsMetadataRequired": false,
@@ -241,7 +241,7 @@ OtpAuthDelegatedV2:
         "sendOtp":{
     "transactionID": "$TRANSACTIONID$",
     "requestTime": "$TIMESTAMP$",
-    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
     "individualIdType": "UIN",
     "sendOtpReqTemplate": "ida/OtpAuth/sendOtp",
     "sendOtpEndPoint": "/idauthentication/v1/otp/$partnerKeyURL$",
@@ -267,9 +267,9 @@ OtpAuthDelegatedV2:
       inputTemplate: ida/OtpAuthDelegatedV2/OtpAuthDelegatedV2
       outputTemplate: ida/DelegateError
       input: '{
-        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_EMAIL$",
+        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_EMAIL$",
         "requestTime": "2020-01-01T00:00:00.000Z",
-        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
         "transactionId": "$TRANSACTIONID$",
         "individualIdType": "UIN",
         "claimsMetadataRequired": false,
@@ -279,7 +279,7 @@ OtpAuthDelegatedV2:
         "sendOtp":{
     "transactionID": "$TRANSACTIONID$",
     "requestTime": "$TIMESTAMP$",
-    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
     "individualIdType": "UIN",
     "sendOtpReqTemplate": "ida/OtpAuth/sendOtp",
     "sendOtpEndPoint": "/idauthentication/v1/otp/$partnerKeyURL$",
@@ -305,9 +305,9 @@ OtpAuthDelegatedV2:
       inputTemplate: ida/OtpAuthDelegatedV2/OtpAuthDelegatedV2
       outputTemplate: ida/DelegateError
       input: '{
-        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_EMAIL$",
+        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_EMAIL$",
         "requestTime": "$TIMESTAMP$",
-        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
         "transactionId": "txn-id-with-hyphens-15",
         "individualIdType": "UIN",
         "claimsMetadataRequired": false,
@@ -317,7 +317,7 @@ OtpAuthDelegatedV2:
         "sendOtp":{
     "transactionID": "$TRANSACTIONID$",
     "requestTime": "$TIMESTAMP$",
-    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
     "individualIdType": "UIN",
     "sendOtpReqTemplate": "ida/OtpAuth/sendOtp",
     "sendOtpEndPoint": "/idauthentication/v1/otp/$partnerKeyURL$",
@@ -343,9 +343,9 @@ OtpAuthDelegatedV2:
       inputTemplate: ida/OtpAuthDelegatedV2/OtpAuthDelegatedV2WithoutId
       outputTemplate: ida/DelegateError
       input: '{
-        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_EMAIL$",
+        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_EMAIL$",
         "requestTime": "$TIMESTAMP$",
-        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
         "transactionId": "$TRANSACTIONID$",
         "individualIdType": "UIN",
         "claimsMetadataRequired": false,
@@ -355,7 +355,7 @@ OtpAuthDelegatedV2:
         "sendOtp":{
     "transactionID": "$TRANSACTIONID$",
     "requestTime": "$TIMESTAMP$",
-    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
     "individualIdType": "UIN",
     "sendOtpReqTemplate": "ida/OtpAuth/sendOtp",
     "sendOtpEndPoint": "/idauthentication/v1/otp/$partnerKeyURL$",
@@ -381,9 +381,9 @@ OtpAuthDelegatedV2:
       inputTemplate: ida/OtpAuthDelegatedV2/OtpAuthDelegatedV2WithoutVersion
       outputTemplate: ida/DelegateError
       input: '{
-        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_EMAIL$",
+        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_EMAIL$",
         "requestTime": "$TIMESTAMP$",
-        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
         "transactionId": "$TRANSACTIONID$",
         "individualIdType": "UIN",
         "claimsMetadataRequired": false,
@@ -393,7 +393,7 @@ OtpAuthDelegatedV2:
         "sendOtp":{
     "transactionID": "$TRANSACTIONID$",
     "requestTime": "$TIMESTAMP$",
-    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
     "individualIdType": "UIN",
     "sendOtpReqTemplate": "ida/OtpAuth/sendOtp",
     "sendOtpEndPoint": "/idauthentication/v1/otp/$partnerKeyURL$",
@@ -420,9 +420,9 @@ OtpAuthDelegatedV2:
       inputTemplate: ida/OtpAuthDelegatedV2/OtpAuthDelegatedV2WithoutSpecVersion
       outputTemplate: ida/OtpAuthDelegatedV2/OtpAuthDelegatedV2Result
       input: '{
-        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_EMAIL$",
+        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_EMAIL$",
         "requestTime": "$TIMESTAMP$",
-        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
         "transactionId": "$TRANSACTIONID$",
         "individualIdType": "UIN",
         "claimsMetadataRequired": false,
@@ -432,7 +432,7 @@ OtpAuthDelegatedV2:
         "sendOtp":{
     "transactionID": "$TRANSACTIONID$",
     "requestTime": "$TIMESTAMP$",
-    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
     "individualIdType": "UIN",
     "sendOtpReqTemplate": "ida/OtpAuth/sendOtp",
     "sendOtpEndPoint": "/idauthentication/v1/otp/$partnerKeyURL$",
@@ -456,9 +456,9 @@ OtpAuthDelegatedV2:
       inputTemplate: ida/OtpAuthDelegatedV2/OtpAuthDelegatedV2ConsentNotObtained
       outputTemplate: ida/OtpAuthDelegatedV2/error
       input: '{
-        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_EMAIL$",
+        "otpChannel": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_EMAIL$",
         "requestTime": "$TIMESTAMP$",
-        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+        "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
         "transactionId": "$TRANSACTIONID$",
         "individualIdType": "UIN",
         "claimsMetadataRequired": false,
@@ -468,7 +468,7 @@ OtpAuthDelegatedV2:
         "sendOtp":{
     "transactionID": "$TRANSACTIONID$",
     "requestTime": "$TIMESTAMP$",
-    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_Pos_UIN$",
+    "individualId": "$ID:AddIdentity_withValidParameters_forOtpDelegated_smoke_Pos_UIN$",
     "individualIdType": "UIN",
     "sendOtpReqTemplate": "ida/OtpAuth/sendOtp",
     "sendOtpEndPoint": "/idauthentication/v1/otp/$partnerKeyURL$",

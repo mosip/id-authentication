@@ -25,6 +25,7 @@ import io.mosip.testrig.apirig.utils.AdminTestException;
 import io.mosip.testrig.apirig.utils.AuthenticationTestException;
 import io.mosip.testrig.apirig.utils.BioDataUtility;
 import io.mosip.testrig.apirig.utils.EncryptionDecrptionUtil;
+import io.mosip.testrig.apirig.utils.GlobalConstants;
 import io.mosip.testrig.apirig.utils.OutputValidationUtil;
 import io.mosip.testrig.apirig.utils.PartnerRegistration;
 import io.mosip.testrig.apirig.utils.ReportUtil;
@@ -69,16 +70,19 @@ public class BioAuth extends IdAuthenticationUtil implements ITest {
 		idKeyName = context.getCurrentXmlTest().getLocalParameters().get("idKeyName");
 		isInternal = Boolean.parseBoolean(context.getCurrentXmlTest().getLocalParameters().get("isInternal"));
 		logger.info("Started executing yml: " + ymlFile);
-		return getYmlTestData(ymlFile);
+		return IdAuthenticationUtil.filterLocalTestCases(getYmlTestData(ymlFile), context);
 	}
 	@Test(dataProvider = "testcaselist")
 	public void test(TestCaseDTO testCaseDTO) throws AuthenticationTestException, AdminTestException, SecurityXSSException {
 		testCaseName = testCaseDTO.getTestCaseName();
 		testCaseName = IdAuthenticationUtil.isTestCaseValidForExecution(testCaseDTO);
+		testCaseDTO.setInput(IdAuthenticationUtil.applyLocalTestCaseOverrides(testCaseDTO.getInput(), testCaseName));
+		testCaseDTO.setOutput(IdAuthenticationUtil.applyLocalExpectedOutputOverrides(testCaseDTO.getOutput(), testCaseName));
 	
 		String partnerKeyUrl = PartnerRegistration.mispLicKey + "/" + PartnerRegistration.partnerId + "/" + PartnerRegistration.apiKey;
 		
-		String partialPartnerKeyUrl = PartnerRegistration.mispLicKey + "/" + PartnerRegistration.partnerId;
+		String partialPartnerKeyUrl = IdAuthenticationUtil.resolvePartialPartnerKeyUrl(
+				PartnerRegistration.mispLicKey + "/" + PartnerRegistration.partnerId);
 		
 		String ekycPartnerKeyURL = PartnerRegistration.mispLicKey + "/" + PartnerRegistration.ekycPartnerId + "/" + PartnerRegistration.kycApiKey;
 		
@@ -127,6 +131,8 @@ public class BioAuth extends IdAuthenticationUtil implements ITest {
 			request.remove("identityRequest");
 		}
 		// Lets YAML override "env" instead of it always being forced to "Staging".
+		String individualId = request.has("individualId") ? request.optString("individualId", null) : null;
+		identityRequest = IdAuthenticationUtil.applyLocalSubstitutions(identityRequest, individualId);
 		String invalidEnv = null;
 		if (request.has("invalidEnv")) {
 			invalidEnv = request.getString("invalidEnv");
@@ -148,12 +154,11 @@ public class BioAuth extends IdAuthenticationUtil implements ITest {
 		identityReqJson.remove("identityRequestEncUrl");
 		identityRequest = getJsonFromTemplate(identityReqJson.toString(), identityRequestTemplate);
 		logger.info("Built identity request for " + testCaseName);
+		String domainUrl = IdAuthConfigManager.isLocalRun() ? IdAuthenticationUtil.localDomainUri() : BaseTestCase.ApplnURI;
 		if (identityRequest.contains("baseurl")) {
-			String domainUrl =  BaseTestCase.ApplnURI;
 			identityRequest = identityRequest.replace("baseurl", domainUrl);
 		}
 		if (identityRequest.contains("$DOMAINURI$")) {
-			String domainUrl =  BaseTestCase.ApplnURI;
 			identityRequest = identityRequest.replace("$DOMAINURI$", domainUrl);
 		}
 		logger.info("Resolved identity request for " + testCaseName);
@@ -179,6 +184,7 @@ public class BioAuth extends IdAuthenticationUtil implements ITest {
 		// YAML-hardcoded expired/malformed value - save and restore it below.
 		String originalRequestTime = request.has("requestTime") && !request.optString("requestTime").contains("$")
 				? request.optString("requestTime", null) : null;
+		boolean removeRequestTime = GlobalConstants.REMOVE.equals(request.optString("requestTime"));
 		authRequest = modifyRequest(authRequest, bioAuthTempMap,
 				getResourcePath() + props.getProperty("idaMappingPath"));
 		logger.info("authRequestTemp is = " + authRequest);
@@ -186,10 +192,16 @@ public class BioAuth extends IdAuthenticationUtil implements ITest {
 		if (originalRequestTime != null) {
 			authRequestTemp.put("requestTime", originalRequestTime);
 		}
+		if (removeRequestTime) {
+			authRequestTemp.remove("requestTime");
+		}
 		authRequestTemp.remove("env");
 		authRequestTemp.put("env", invalidEnv != null ? invalidEnv : "Staging");
 		// modifyRequest force-injects domainUri via JsonPrecondtion regardless of the
 		// template - strip it back out for tests that deliberately omit it.
+		if (IdAuthConfigManager.isLocalRun()) {
+			authRequestTemp.put("domainUri", IdAuthenticationUtil.localDomainUri());
+		}
 		if (testCaseDTO.getInputTemplate().contains("WithoutDomainUri")) {
 			authRequestTemp.remove("domainUri");
 		}
@@ -217,9 +229,6 @@ public class BioAuth extends IdAuthenticationUtil implements ITest {
 
 		if (!OutputValidationUtil.publishOutputResult(ouputValid))
 			throw new AdminTestException("Failed at output validation");
-
-		
-
 
 	}
 

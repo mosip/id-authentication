@@ -157,7 +157,7 @@ KycExchangeNeg:
       output: '{
       "errors": [
         {
-          "errorCode": "IDA-MLC-001"
+          "errorCode": "IDA-MLC-009"
         }
       ]
 }'

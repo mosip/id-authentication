@@ -161,6 +161,15 @@ public class UpdateIdentity extends IdAuthenticationUtil implements ITest {
 
 		inputJson = inputJson.replace("$RID$", genRid);
 
+		// Status-only updates (activate/deactivate) leave phone and email out of the yml input.
+		// The generated template still carries them, and on a schema where they are handles
+		// idrepo rejects the identity's own unchanged handle with IDR-IDC-014, so drop them.
+		JSONObject ymlInput = new JSONObject(testCaseDTO.getInput());
+		if (!ymlInput.has("phone"))
+			inputJson = removeIdentityField(inputJson, result);
+		if (!ymlInput.has("email"))
+			inputJson = removeIdentityField(inputJson, emailResult);
+
 		if ((testCaseName.startsWith("IdRepository_") || testCaseName.startsWith("Auth_"))
 				&& inputJson.contains("dateOfBirth") && (!isElementPresent(globalRequiredFields, dob))) {
 			JSONObject reqJson = new JSONObject(inputJson);
@@ -212,6 +221,26 @@ public class UpdateIdentity extends IdAuthenticationUtil implements ITest {
 			if (!OutputValidationUtil.publishOutputResult(ouputValidOtp))
 				throw new AdminTestException("Failed at Send OTP output validation");
 		}
+	}
+
+	/**
+	 * Removes an identity field and its selectedHandles entry from the request.
+	 * selectedHandles is dropped when no handle is left in it.
+	 */
+	private static String removeIdentityField(String inputJson, String fieldName) {
+		JSONObject reqJson = new JSONObject(inputJson);
+		JSONObject identity = reqJson.getJSONObject("request").getJSONObject("identity");
+		identity.remove(fieldName);
+		JSONArray handles = identity.optJSONArray("selectedHandles");
+		if (handles != null) {
+			for (int i = handles.length() - 1; i >= 0; i--) {
+				if (fieldName.equals(handles.optString(i)))
+					handles.remove(i);
+			}
+			if (handles.isEmpty())
+				identity.remove("selectedHandles");
+		}
+		return reqJson.toString();
 	}
 
 	/**
