@@ -40,7 +40,7 @@ if ! command -v zip &>/dev/null; then
     exit 1
 fi
 
-echo "[1/3] Downloading mock-sdk JAR from Maven Central (~110 MB)..."
+echo "[1/3] Downloading mock-sdk JAR from Maven Central (~171 MB)..."
 curl -L --progress-bar "$JAR_URL" -o "$TEMP_DIR/$JAR_NAME"
 echo "      Download complete."
 echo ""
@@ -60,6 +60,6 @@ echo "========================================"
 echo " Done! biosdk-service is ready to start."
 echo "========================================"
 echo ""
-echo "Next step:"
-echo "  cd local-dev-setup/docker-compose"
+echo "Next step (run from your workspace folder, see README section 4):"
+echo "  cd id-authentication/authentication/local-dev-setup/docker-compose"
 echo "  docker compose up -d"

@@ -1,9 +1,13 @@
 package io.mosip.authentication.service.kyc.impl;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import org.mockito.quality.Strictness;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.junit.jupiter.MockitoExtension;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.IOException;
@@ -28,19 +32,19 @@ import io.mosip.authentication.common.service.util.EntityInfoUtil;
 import io.mosip.authentication.common.service.helper.IdentityAttributesForMatchTypeHelper;
 import io.mosip.authentication.common.service.util.LanguageUtil;
 import org.apache.commons.codec.DecoderException;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestContext;
-import org.springframework.test.context.junit4.SpringRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -67,7 +71,9 @@ import io.mosip.authentication.core.indauth.dto.IdentityInfoDTO;
 import io.mosip.authentication.core.indauth.dto.KycExchangeRequestDTO;
 import io.mosip.authentication.core.spi.indauth.match.MappingConfig;
 import io.mosip.authentication.core.util.CryptoUtil;
+import io.mosip.authentication.service.kyc.helper.KycExchangeResponseDataHelper;
 import io.mosip.kernel.cbeffutil.impl.CbeffImpl;
+import io.mosip.kernel.core.util.DateUtils2;
 
 /**
  * Test class for KycServiceImpl.
@@ -77,7 +83,8 @@ import io.mosip.kernel.cbeffutil.impl.CbeffImpl;
 @ContextConfiguration(classes = { TestContext.class, WebApplicationContext.class, IDAMappingFactory.class,
 		IDAMappingConfig.class })
 
-@RunWith(SpringRunner.class)
+@ExtendWith({SpringExtension.class, MockitoExtension.class})
+@MockitoSettings(strictness = Strictness.LENIENT)
 @Import(EnvUtil.class)
 @WebMvcTest
 public class KycServiceImplTest {
@@ -142,8 +149,8 @@ public class KycServiceImplTest {
 	private LanguageUtil languageUtil;
 
 
-	@Before
-	public void before() throws IdAuthenticationDaoException, IdAuthenticationBusinessException {
+	@BeforeEach
+	public void before() throws IdAuthenticationDaoException {
 		ReflectionTestUtils.setField(kycServiceImpl, "env", env);
 		ReflectionTestUtils.setField(kycServiceImpl, "idInfoHelper", idInfoHelper);
 		ReflectionTestUtils.setField(kycServiceImpl, "mapper", mapper);
@@ -156,7 +163,10 @@ public class KycServiceImplTest {
 		ReflectionTestUtils.setField(idInfoHelper2, "idMappingConfig", idMappingConfig);
 		ReflectionTestUtils.setField(idinfoFetcher, "cbeffUtil", new CbeffImpl());
 		ReflectionTestUtils.setField(idinfoFetcher, "environment", env);
+		ReflectionTestUtils.setField(kycServiceImpl2, "kycExchangeResponseDataHelper", new KycExchangeResponseDataHelper());
+
 		idInfo = getIdInfo("12232323121");
+
 	}
 
 	@Test
@@ -273,13 +283,15 @@ public class KycServiceImplTest {
 		}
 	}
 	
-	@Test(expected = IdAuthenticationBusinessException.class)
+	@Test
 	public void testValidUINWithFace()
 			throws JsonParseException, JsonMappingException, IOException, IdAuthenticationBusinessException {
+		assertThrows(IdAuthenticationBusinessException.class, () -> {
 		Set<String> langCodes = new HashSet<>();
 		langCodes.add("ara");
 		EKycResponseDTO k = kycServiceImpl2.retrieveKycInfo(limitedList(), langCodes, idInfo);
 		assertNotNull(mapper.readValue(k.getIdentity().getBytes(), Map.class).get("Face"));
+			});
 	}
 	
 	@Test
@@ -845,7 +857,7 @@ public class KycServiceImplTest {
 
 	@Test
 	public void isKycTokenExpireTest() {
-		LocalDateTime currentTime = LocalDateTime.now();
+		LocalDateTime currentTime = DateUtils2.getUTCCurrentDateTime();
 		LocalDateTime tokenIssuedTime = currentTime.minusSeconds(20);
 		String dummyToken  = "dummyToken";
 		boolean valid = ReflectionTestUtils.invokeMethod(kycServiceImpl2, "isKycTokenExpire", tokenIssuedTime, dummyToken);
@@ -880,7 +892,7 @@ public class KycServiceImplTest {
 		Map<String, String> faceMap = prepareFaceData(idInfo);
 		Mockito.when(entityInfoUtil.getIdEntityInfoMap(Mockito.any(), Mockito.any(), Mockito.any())).thenReturn(faceMap);
 
-		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, kycExchangeRequestDTO);
+		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, "DUMMY-OIDC-CLIENT-ID", kycExchangeRequestDTO);
 		assertEquals(response, resKycToken);
 	}
 
@@ -914,7 +926,7 @@ public class KycServiceImplTest {
 		Map<String, String> faceMap = prepareFaceData(idInfo);
 		Mockito.when(entityInfoUtil.getIdEntityInfoMap(Mockito.any(), Mockito.any(), Mockito.any())).thenReturn(faceMap);
 
-		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, kycExchangeRequestDTO);
+		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, "DUMMY-OIDC-CLIENT-ID", kycExchangeRequestDTO);
 		assertEquals(response, resKycToken);
 	}
 
@@ -943,7 +955,7 @@ public class KycServiceImplTest {
 		Mockito.when(entityInfoUtil.getIdEntityInfoMap(Mockito.any(), Mockito.any(), Mockito.any())).thenReturn(faceMap);
 		Mockito.when(securityManager.jwtEncrypt(Mockito.anyString(), Mockito.anyString())).thenReturn(resKycToken);
 		
-		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, kycExchangeRequestDTO);
+		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, "DUMMY-OIDC-CLIENT-ID", kycExchangeRequestDTO);
 		assertEquals(response, resKycToken);
 	}
 	
@@ -958,7 +970,7 @@ public class KycServiceImplTest {
 		
 		String resKycToken = "responseJWTToken";
 		Mockito.when(securityManager.signWithPayload(Mockito.anyString())).thenReturn(resKycToken); 
-		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, kycExchangeRequestDTO);
+		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, "DUMMY-OIDC-CLIENT-ID", kycExchangeRequestDTO);
 		assertEquals(response, resKycToken);
 	}
 
@@ -979,7 +991,7 @@ public class KycServiceImplTest {
 		String resKycToken = "responseJWTToken";
 		Mockito.when(securityManager.signWithPayload(Mockito.anyString())).thenReturn(resKycToken); 
 		
-		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, kycExchangeRequestDTO);
+		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, "DUMMY-OIDC-CLIENT-ID", kycExchangeRequestDTO);
 		assertEquals(response, resKycToken);
 	}
 
@@ -1003,7 +1015,7 @@ public class KycServiceImplTest {
 		Map<String, String> faceMap = prepareFaceData(idInfo);
 		Mockito.when(entityInfoUtil.getIdEntityInfoMap(Mockito.any(), Mockito.any(), Mockito.any())).thenReturn(faceMap);
 		
-		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, kycExchangeRequestDTO);
+		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, "DUMMY-OIDC-CLIENT-ID", kycExchangeRequestDTO);
 		assertEquals(response, resKycToken);
 	}
 
@@ -1026,7 +1038,7 @@ public class KycServiceImplTest {
 		Map<String, String> faceMap = prepareFaceData(idInfo);
 		Mockito.when(entityInfoUtil.getIdEntityInfoMap(Mockito.any(), Mockito.any(), Mockito.any())).thenReturn(faceMap);
 
-		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, kycExchangeRequestDTO);
+		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, "DUMMY-OIDC-CLIENT-ID", kycExchangeRequestDTO);
 		assertEquals(response, resKycToken);
 	}
 
@@ -1049,7 +1061,7 @@ public class KycServiceImplTest {
 		Map<String, String> faceMap = prepareFaceData(idInfo);
 		Mockito.when(entityInfoUtil.getIdEntityInfoMap(Mockito.any(), Mockito.any(), Mockito.any())).thenReturn(faceMap);
 
-		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, kycExchangeRequestDTO);
+		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, "DUMMY-OIDC-CLIENT-ID", kycExchangeRequestDTO);
 		assertEquals(response, resKycToken);
 	}
 
@@ -1069,7 +1081,7 @@ public class KycServiceImplTest {
 		String resKycToken = "responseJWTToken";
 		Mockito.when(securityManager.signWithPayload(Mockito.anyString())).thenReturn(resKycToken); 
 
-		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, kycExchangeRequestDTO);
+		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, "DUMMY-OIDC-CLIENT-ID", kycExchangeRequestDTO);
 		assertEquals(response, resKycToken);
 	}
 
@@ -1092,7 +1104,7 @@ public class KycServiceImplTest {
 		List<String> attributes = List.of("middleName", "lastName");
 		Mockito.when(idInfoHelper.getIdentityAttributesForIdName(Mockito.anyString())).thenReturn(attributes);
 		
-		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, kycExchangeRequestDTO);
+		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, "DUMMY-OIDC-CLIENT-ID", kycExchangeRequestDTO);
 		assertEquals(response, resKycToken);
 	}
 
@@ -1115,7 +1127,7 @@ public class KycServiceImplTest {
 		List<String> attributes = List.of("middleName", "lastName");
 		Mockito.when(idInfoHelper.getIdentityAttributesForIdName(Mockito.anyString())).thenReturn(attributes);
 		
-		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, kycExchangeRequestDTO);
+		String response = kycServiceImpl2.buildKycExchangeResponse(dummySubject, idInfo, consentedAttributes, consentedLocales, idVid, "DUMMY-OIDC-CLIENT-ID", kycExchangeRequestDTO);
 		assertEquals(response, resKycToken);
 	}
 
@@ -1163,7 +1175,7 @@ public class KycServiceImplTest {
 
         // Assertions
         String respKey = "consentedAddressAttributeName_en"; // because addLocale = true
-        assertTrue("Response map should contain the expected key", respMap.containsKey(respKey));
+        assertTrue(respMap.containsKey(respKey), "Response map should contain the expected key");
 
         Map<String, String> addressMap = (Map<String, String>) respMap.get(respKey);
         assertEquals("123 Main St", addressMap.get("addressLine1_en"));

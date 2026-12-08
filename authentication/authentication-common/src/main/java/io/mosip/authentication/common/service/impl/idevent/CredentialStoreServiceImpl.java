@@ -18,11 +18,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.stream.Collectors;
 
-import javax.transaction.Transactional;
+import jakarta.transaction.Transactional;
 
-import org.apache.commons.lang.exception.ExceptionUtils;
-import org.springframework.batch.item.Chunk;
+import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.springframework.batch.infrastructure.item.Chunk;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.util.Assert;
@@ -123,6 +124,7 @@ public class CredentialStoreServiceImpl implements CredentialStoreService {
 
 	/** The security manager. */
 	@Autowired
+	@Qualifier("internalAuthSecurityManager")
 	private IdAuthSecurityManager securityManager;
 
 	/** The max retry count. */
@@ -282,7 +284,7 @@ public class CredentialStoreServiceImpl implements CredentialStoreService {
 		try {
 			auditHelper.audit(AuditModules.CREDENTIAL_STORAGE, AuditEvents.CREDENTIAL_STORED_EVENT, requestId, "request-id", desc);
 		} catch (IDDataValidationException e) {
-			mosipLogger.error(ExceptionUtils.getFullStackTrace(e));
+			mosipLogger.error(ExceptionUtils.getStackTrace(e));
 		}
 	}
 
@@ -344,6 +346,17 @@ public class CredentialStoreServiceImpl implements CredentialStoreService {
 					String demoKey = (String) additionalData.get(DEMO_KEY);
 					String bioKeyIndex = (String) additionalData.get(BIO_KEY_INDEX);
 					String bioKey = (String) additionalData.get(BIO_KEY);
+
+					saveSalt(modulo, salt);
+
+					if (demoKeyIndex != null && demoKey != null) {
+						securityManager.reEncryptAndStoreRandomKey(demoKeyIndex, demoKey);
+					}
+
+					if (bioKeyIndex != null && bioKey != null) {
+						securityManager.reEncryptAndStoreRandomKey(bioKeyIndex, bioKey);
+					}
+
 					String idHash = (String) additionalData.get(ID_HASH);
 					Integer transactionLimit = (Integer) additionalData.get(TRANSACTION_LIMIT);
 					String expiryTime = (String) additionalData.get(EXPIRY_TIME);

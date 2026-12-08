@@ -13,17 +13,30 @@ Refer to [SQL scripts](db_scripts).
 The project requires JDK 21.0.3
 and mvn version - 3.9.6
 
-### Remove the version-specific suffix (PostgreSQL95Dialect) from the Hibernate dialect configuration
+### Spring Boot 4 configuration
+The services run on Spring Boot 4.1.1 (Spring Framework 7, Hibernate 7, Spring Batch 6). Review these settings in the [mosip-config](https://github.com/mosip/mosip-config) properties used by IDA:
+
+1. Required: keep Jackson 2 for HTTP message conversion (Boot 4 defaults to Jackson 3).
+   ```
+   spring.http.converters.preferred-json-mapper=jackson2
+   ```
+2. Remove the Boot 3-era setting; it is not needed any more:
+   ```
+   spring.mvc.pathmatch.matching-strategy=ANT_PATH_MATCHER           # Spring MVC now uses PathPatternParser
+   ```
+   Keep `hibernate.dialect` set to PostgreSQL. If it is missing, `kernel-core` falls back to `org.hibernate.dialect.MySQL5Dialect`, which Hibernate 7 no longer has, and startup fails with `ClassNotFoundException`:
    ```
    hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
    ```
-This is for better compatibility with future PostgreSQL versions.
-
-### Configure ANT Path Matcher for Spring Boot 3.x compatibility.
+3. Renamed or changed keys:
    ```
-   spring.mvc.pathmatch.matching-strategy=ANT_PATH_MATCHER
+   spring.datasource.initialization-mode            -> spring.sql.init.mode
+   management.metrics.export.prometheus.enabled     -> management.prometheus.metrics.export.enabled
+   server.max-http-header-size                      -> server.max-http-request-header-size   (e.g. 10000000 to allow 10MB headers)
+   management.endpoint.<id>.enabled                 -> management.endpoint.<id>.access (unrestricted | read-only | none)
    ```
-This is to maintain compatibility with existing ANT-style path patterns.
+4. Spring Batch job metadata is stored in the `ida.batch_*` tables (`spring-boot-starter-batch-jdbc`). Spring Batch 6 renamed the sequence `BATCH_JOB_SEQ` to `BATCH_JOB_INSTANCE_SEQ`; apply [1.3.1_to_1.4.0_upgrade.sql](db_upgrade_scripts/mosip_ida/sql/1.3.1_to_1.4.0_upgrade.sql) on existing databases.
+5. Local runs: `bootstrap.properties` has a placeholder `spring.cloud.config.uri=localhost`; override it (for example `--spring.cloud.config.uri=http://localhost:51000/config`) and add `--spring.cloud.loadbalancer.enabled=false`.
 
 1. Build and install:
     ```
@@ -36,11 +49,13 @@ This is to maintain compatibility with existing ANT-style path patterns.
     $ docker build -f Dockerfile
     ```
 ### Add auth-adapter in a class-path to run a services
+(In the Docker image the adapter is downloaded at container start by `configure_start.sh` from `iam_adapter_url_env`; for a local run of the jar put `kernel-auth-adapter` on `-Dloader.path`.)
+
    ```
    <dependency>
        <groupId>io.mosip.kernel</groupId>
        <artifactId>kernel-auth-adapter</artifactId>
-       <version>${kernel.auth.adapter.version}</version>
+       <version>${kernel-auth-adapter.version}</version>
    </dependency>
    ```
 
