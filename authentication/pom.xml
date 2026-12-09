@@ -99,7 +99,6 @@
 		<jackson2.bom.version>2.22.3</jackson2.bom.version>
 		<lombok.version>1.18.48</lombok.version>
 		<!-- empty default so ${argLine} resolves in surefire when the jacoco agent is not attached -->
-		<argLine/>
 		<sonar.sources>src/main/java</sonar.sources>
     	<sonar.tests>src/test/java</sonar.tests>
     	<sonar.inclusions>src/main/java/**/*.java</sonar.inclusions>
@@ -150,7 +149,7 @@
 		<sonar.test.exclusions>src/test/resources/**,**/*.gitignore,**/git.properties</sonar.test.exclusions>
 		<sonar.coverage.exclusions>**/constant/**,**/config/**,**/httpfilter/**,**/cache/**,**/entity/**,**/model/**,**/exception/**,**/repository/**,**/verticle/**,**/spi/**,**/proxy/**,**/entities/**,**/filter/**,**/util/**,**/verifier/**</sonar.coverage.exclusions>
 		<sonar.cpd.exclusions>**/dto/**,**/entity/**,**/config/**</sonar.cpd.exclusions>
-		<sonar.coverage.jacoco.xmlReportPaths>${project.basedir}/../</sonar.coverage.jacoco.xmlReportPaths>
+		<sonar.coverage.jacoco.xmlReportPaths>**/target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
 
 		<maven.jar.plugin.version>3.0.2</maven.jar.plugin.version>
 		<maven.war.plugin.version>3.1.0</maven.war.plugin.version>
