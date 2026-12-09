@@ -2,7 +2,7 @@ apiVersion: v2
 name: ida-auth
 description: "A Helm chart for MOSIP ID Authentication Service (auth + OTP + internal, consolidated - see Issue #1764)"
 type: application
-version: 0.0.1-develop
+version: 1.4.0-beta.1-develop
 appVersion: ""
 dependencies:
   - name: common

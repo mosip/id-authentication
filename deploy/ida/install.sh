@@ -7,7 +7,8 @@ if [ $# -ge 1 ] ; then
 fi
 
 NS=ida
-CHART_VERSION=0.0.1-develop
+CHART_VERSION=1.4.0-beta.1-develop
+KEYGEN_CHART_VERSION=1.4.1-develop
 COPY_UTIL=../copy_cm_func.sh
 
 echo Create $NS namespace
@@ -73,7 +74,7 @@ function installing_ida() {
   echo "IDA HELM ARGS $IDA_HELM_ARGS"
 
   echo Running ida keygen
-  helm -n $NS install ida-keygen mosip/keygen $IDA_KEYGEN_HELM_ARGS --wait --wait-for-jobs  --version $CHART_VERSION
+  helm -n $NS install ida-keygen mosip/keygen $IDA_KEYGEN_HELM_ARGS --wait --wait-for-jobs  --version $KEYGEN_CHART_VERSION
 
   echo Installing ida auth
   # As of Issue #1764, ida-auth is the single consolidated ID Authentication Service
