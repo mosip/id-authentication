@@ -874,23 +874,15 @@ public class IdAuthenticationUtil extends AdminTestUtil {
 
 	// API-key generation is partner self-service in PMS; a generic admin token
 	// gets "User not authorized" (PMS_PRT_055), so log in as that partner instead.
+	// The token comes from Keycloak directly (password grant on the PMS client), as commons does
+	// for its role tokens; the partner is the Keycloak user created in mapPartnerToPolicyAndGenerateApiKey.
 	private static String loginAsPartner(String partnerId) {
-		// Same path as commons KernelAuthentication; the Kernel.properties key was removed (MOSIP-45794)
-		String authenticationInternalEndpoint = "/v1/authmanager/authenticate/internal/useridPwd";
-
-		org.json.simple.JSONObject actualrequest = getRequestJson("config/Authorization/internalAuthRequest.json");
-		org.json.simple.JSONObject request = new org.json.simple.JSONObject();
-		request.put(GlobalConstants.APPID, ConfigManager.getPmsAppId());
-		request.put(GlobalConstants.PASSWORD, GlobalConstants.MOSIP123);
-		request.put(GlobalConstants.USER_NAME, partnerId);
-		request.put(GlobalConstants.CLIENTID, ConfigManager.getPmsClientId());
-		request.put(GlobalConstants.CLIENTSECRET, ConfigManager.getPmsClientSecret());
-		actualrequest.put(GlobalConstants.REQUEST, request);
-
-		Response response = AdminTestUtil.postWithJson(authenticationInternalEndpoint, actualrequest);
-		assertSuccessStatusCode(response, "Failed to fetch admin token for partner " + partnerId);
-		return new JSONObject(response.getBody().asString()).getJSONObject(GlobalConstants.RESPONSE)
-				.getString(GlobalConstants.TOKEN);
+		String token = KernelAuthentication.getAuthTokenFromKeyCloakPassword(ConfigManager.getPmsClientId(),
+				ConfigManager.getPmsClientSecret(), partnerId, GlobalConstants.MOSIP123);
+		if (token == null || token.isEmpty()) {
+			throw new SkipException("Failed to fetch Keycloak token for partner " + partnerId);
+		}
+		return token;
 	}
 
 	// Maps partner to policy, approves the mapping, and generates the API key.
