@@ -111,7 +111,7 @@ public class OTPManager {
 
         String otp = generateOTP(otpRequestDTO.getIndividualId());
         LocalDateTime otpGenerationTime = DateUtils2.getUTCCurrentDateTime();
-        String otpHash = IdAuthSecurityManager.digestAsPlainText((otpRequestDTO.getIndividualId()
+        String otpHash = IdAuthSecurityManager.sha512DigestAsPlainText((otpRequestDTO.getIndividualId()
                 + EnvUtil.getKeySplitter() + otpRequestDTO.getTransactionID()
                 + EnvUtil.getKeySplitter() + otp).getBytes());
 
