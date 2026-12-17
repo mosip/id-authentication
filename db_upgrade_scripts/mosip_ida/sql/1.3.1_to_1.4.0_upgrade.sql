@@ -7,22 +7,20 @@
 ALTER SEQUENCE BATCH_JOB_SEQ RENAME TO BATCH_JOB_INSTANCE_SEQ;
 
 -- ------------------------------------------------------------------------------------------
--- OTP hash (issue #1863): otp_hash previously stored hex(individualId + splitter +
--- transactionId + splitter + otp), which decodes back to the UIN/VID and the OTP.
--- 1.4.0 stores SHA-512 of the same input (128 hex chars). Existing rows cannot be
--- rehashed without the plaintext OTP.
+-- 1.4.0 stores otp_hash as SHA-512 (128 hex chars) via
+-- IdAuthSecurityManager.sha512DigestAsPlainText (issue #1863). Existing rows cannot be rehashed.
 --
--- NOTE: Copy live rows to ida.otp_transaction_bkp_1_3_1 first, then delete from
--- ida.otp_transaction. The backup is an operator snapshot only; the application
--- does not read it. Do not drop ida.otp_transaction — OTP auth still uses it.
--- CREATE TABLE IF NOT EXISTS keeps an existing backup if this script is re-run.
+-- NOTE: Copy live rows to ida.otp_transaction_archived first, then delete from
+-- ida.otp_transaction. The archive is an operator snapshot only; the application
+-- does not read it. Do not drop ida.otp_transaction — OTP authentication still uses it.
+-- CREATE TABLE IF NOT EXISTS keeps an existing archive if this script is re-run.
 -- This hop is one-way; there is no rollback of these rows.
--- An OTP issued just before deploy will not validate; the user requests a new one.
+-- An OTP issued just before deploy will not validate; the individual requests a new one.
 -- ------------------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS ida.otp_transaction_bkp_1_3_1 AS
-	SELECT * FROM ida.otp_transaction;
+CREATE TABLE IF NOT EXISTS ida.otp_transaction_archived AS
+    SELECT * FROM ida.otp_transaction;
 
-COMMENT ON TABLE ida.otp_transaction_bkp_1_3_1 IS
-	'Archive of ida.otp_transaction taken before 1.3.1 to 1.4.0 OTP hash change. Operator snapshot only; not used by the application.';
+COMMENT ON TABLE ida.otp_transaction_archived IS
+    'Archive of ida.otp_transaction taken before 1.3.1 to 1.4.0 OTP hash change. Operator snapshot only; not used by the application.';
 
 DELETE FROM ida.otp_transaction;

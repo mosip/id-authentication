@@ -5,9 +5,5 @@
 -- ------------------------------------------------------------------------------------------
 ALTER SEQUENCE BATCH_JOB_INSTANCE_SEQ RENAME TO BATCH_JOB_SEQ;
 
--- ------------------------------------------------------------------------------------------
--- OTP hash (issue #1863): no rollback of otp_transaction rows.
--- ------------------------------------------------------------------------------------------
-\echo 'ida.otp_transaction is not restored from ida.otp_transaction_bkp_1_3_1.'
-\echo 'Putting those rows back would re-expose UIN/VID and OTPs in the live table.'
-\echo 'OTP rows are short-lived auth challenges. Users request a new OTP. The archive table is an operator snapshot only.'
+\echo 'ida.otp_transaction is not restored from ida.otp_transaction_archived: otp_hash format changed in 1.4.0.'
+\echo 'OTPs issued on either version cannot be validated on the other; individuals request a new OTP.'
