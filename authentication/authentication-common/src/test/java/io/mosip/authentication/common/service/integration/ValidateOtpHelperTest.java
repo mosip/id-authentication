@@ -77,7 +77,7 @@ public class ValidateOtpHelperTest {
 		String refIdHash = "hashedRefId";
 		
 		// Compute actual hash using the same method as the helper
-		String otpHash = IdAuthSecurityManager.digestAsPlainText(
+		String otpHash = IdAuthSecurityManager.sha512DigestAsPlainText(
 			(otpKey + io.mosip.authentication.common.service.util.EnvUtil.getKeySplitter() + pinValue).getBytes());
 		
 		OtpTransaction otpEntity = new OtpTransaction();
@@ -121,7 +121,7 @@ public class ValidateOtpHelperTest {
 			anyString(), anyList())).thenReturn(Optional.of(otpEntity));
 		
 		// Use a different hash to simulate invalid OTP
-		String computedHash = IdAuthSecurityManager.digestAsPlainText(
+		String computedHash = IdAuthSecurityManager.sha512DigestAsPlainText(
 			(otpKey + io.mosip.authentication.common.service.util.EnvUtil.getKeySplitter() + pinValue).getBytes());
 		// Ensure stored hash is different
 		assertNotEquals(storedOtpHash, computedHash, "Hashes should be different for invalid OTP test");

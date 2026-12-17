@@ -587,6 +587,20 @@ public class IdAuthSecurityManager {
 	}
 	
 	/**
+	 * Generate SHA-512 digest of the data and return it as plain text (hex).
+	 *
+	 * @param data the data
+	 * @return the SHA-512 digest as plain text
+	 */
+	public static String sha512DigestAsPlainText(byte[] data) {
+		try {
+			return HMACUtils2.sha512DigestAsPlainText(data);
+		} catch (NoSuchAlgorithmException e) {
+			throw new IdAuthUncheckedException(IdAuthenticationErrorConstants.UNABLE_TO_PROCESS, e);
+		}
+	}
+
+	/**
 	 * Generate hash.
 	 *
 	 * @param data the data
