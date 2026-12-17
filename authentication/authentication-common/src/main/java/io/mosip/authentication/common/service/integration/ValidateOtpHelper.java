@@ -125,7 +125,7 @@ public class ValidateOtpHelper {
      * @return the otp hash
      */
     private String getOtpHash(String pinValue, String otpKey) {
-        return IdAuthSecurityManager.digestAsPlainText(
+        return IdAuthSecurityManager.sha512DigestAsPlainText(
                 (otpKey + EnvUtil.getKeySplitter() + pinValue).getBytes());
     }
 }
