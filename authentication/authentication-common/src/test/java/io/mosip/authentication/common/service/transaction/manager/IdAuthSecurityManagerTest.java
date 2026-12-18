@@ -48,6 +48,7 @@ import io.mosip.kernel.keygenerator.bouncycastle.KeyGenerator;
 import io.mosip.kernel.keymanagerservice.exception.NoUniqueAliasException;
 import io.mosip.kernel.keymanagerservice.repository.DataEncryptKeystoreRepository;
 import io.mosip.kernel.keymanagerservice.service.KeymanagerService;
+import io.mosip.kernel.signature.dto.JWSSignatureRequestDto;
 import io.mosip.kernel.signature.dto.JWTSignatureRequestDto;
 import io.mosip.kernel.signature.dto.JWTSignatureResponseDto;
 import io.mosip.kernel.signature.dto.JWTSignatureVerifyResponseDto;
@@ -283,6 +284,30 @@ public class IdAuthSecurityManagerTest {
 		Mockito.when(signatureService.jwtSign(Mockito.any())).thenReturn(responseDto);
 		String response = authSecurityManager.sign(data);
 		assertEquals(response, data);
+	}
+
+	@Test
+	public void signWithPayloadUsesConfiguredJwsAlgorithm() {
+		JWTSignatureResponseDto responseDto = new JWTSignatureResponseDto();
+		responseDto.setJwtSignedData("signedKyc");
+		ReflectionTestUtils.setField(authSecurityManager, "kycExchSignApplicationId", "IDA_KYC_EXCHANGE");
+		ReflectionTestUtils.setField(authSecurityManager, "kycSignAlgorithm", "PS256");
+		Mockito.when(signatureService.jwsSign(Mockito.any())).thenReturn(responseDto);
+
+		String payload = "{\"sub\":\"test\"}";
+		String response = authSecurityManager.signWithPayload(payload);
+
+		org.mockito.ArgumentCaptor<JWSSignatureRequestDto> captor =
+				org.mockito.ArgumentCaptor.forClass(JWSSignatureRequestDto.class);
+		Mockito.verify(signatureService).jwsSign(captor.capture());
+		JWSSignatureRequestDto request = captor.getValue();
+		assertEquals("signedKyc", response);
+		assertEquals("IDA_KYC_EXCHANGE", request.getApplicationId());
+		assertEquals(CryptoUtil.encodeBase64Url(payload.getBytes()), request.getDataToSign());
+		assertEquals("PS256", request.getSignAlgorithm());
+		assertEquals(Boolean.TRUE, request.getIncludePayload());
+		assertEquals(Boolean.TRUE, request.getB64JWSHeaderParam());
+		assertEquals(Boolean.FALSE, request.getValidateJson());
 	}
 
 	@Test

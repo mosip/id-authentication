@@ -146,6 +146,9 @@ public class IdAuthSecurityManager {
     @Value("${mosip.ida.kyc.exchange.sign.applicationid:IDA_KYC_EXCHANGE}")
     private String kycExchSignApplicationId;
 
+    @Value("${mosip.mock.ida.kyc.sign-algorithm:PS256}")
+    private String kycSignAlgorithm;
+
     @Value("${mosip.ida.kyc.exchange.sign.applicationid:IDA_KEY_BINDING}")
     private String idKeyBindSignKeyAppId;
 
@@ -665,14 +668,17 @@ public class IdAuthSecurityManager {
 
 	@WithRetry
 	public String signWithPayload(String data) {
-		JWTSignatureRequestDto request = new JWTSignatureRequestDto();
+		JWSSignatureRequestDto request = new JWSSignatureRequestDto();
 		request.setApplicationId(kycExchSignApplicationId);
 		request.setDataToSign(CryptoUtil.encodeBase64Url(data.getBytes()));
 		request.setIncludeCertHash(false);
 		request.setIncludeCertificate(includeCertificate);
 		request.setIncludePayload(true);
 		request.setReferenceId(IdAuthCommonConstants.EMPTY);
-		return signatureService.jwtSign(request).getJwtSignedData();
+		request.setB64JWSHeaderParam(true);
+		request.setValidateJson(false);
+		request.setSignAlgorithm(kycSignAlgorithm);
+		return signatureService.jwsSign(request).getJwtSignedData();
 	}
 
 	@WithRetry
